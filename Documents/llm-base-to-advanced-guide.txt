@@ -1,0 +1,335 @@
+LLMs: Base to Advanced — Complete Reference
+For: Vishnu · AI/LLM Engineer interview prep Structure: each major concept covered as
+What → Why → How → Where → Tradeoffs → Scenario, followed by cheat-sheets and the
+current 2026 landscape.
+Table of contents
+1. Foundations — what an LLM actually is
+2. Tokenization & embeddings
+3. The Transformer & attention
+4. How LLMs are trained (pretraining → alignment → reasoning)
+5. Inference & decoding
+6. Prompting techniques
+7. The adaptation spectrum: Prompting vs RAG vs Fine-tuning
+8. RAG in depth (incl. GraphRAG)
+9. Fine-tuning methods (LoRA, QLoRA, PEFT)
+10. Agents & tool use
+11. Evaluation
+12. Production: serving, latency, cost, scaling, monitoring
+13. Advanced architecture: MoE, long context, quantization, distillation, multimodal
+14. The 2026 landscape (latest)
+15. Key-concepts glossary
+16. Tradeoff cheat-sheet & scenario table
+1. Foundations — what an LLM actually is
+What. A Large Language Model is a neural network (almost always a Transformer) trained
+to predict the next token given previous tokens. Everything it does — answering, coding,
+reasoning — is next-token prediction at scale.
+Why it works. To predict the next token well across trillions of tokens, the model is forced
+to learn grammar, facts, reasoning patterns, and world structure as a side effect. Scale
+(parameters + data + compute) turns this into emergent capability.
+How. Input text → tokens → embeddings → stacked Transformer layers → a probability
+distribution over the vocabulary for the next token → sample one → append → repeat
+(autoregressive generation).
+Where. Chatbots, coding assistants, RAG systems, agents, summarization, extraction,
+translation, classification.
+Key mental model: an LLM is a probabilistic pattern completer, not a database and not a
+reasoner-by-default. It has no memory between calls and no built-in access to live data —
+those are things you add (context, RAG, tools, memory).
+2. Tokenization & embeddings
+Tokenization
+What. Splitting text into tokens (subword units) via algorithms like Byte-Pair
+Encoding (BPE) or SentencePiece. "unhappiness" → , , .
+un happ iness
+Why. Models operate on a fixed vocabulary of integers, not raw characters. Subwords
+balance vocab size vs sequence length.
+Tradeoffs. ~1 token ≈ 0.75 English words. Code, non-English languages, and rare
+words use more tokens → higher cost + latency. This is why "token count" ≠ "word
+count" and why non-English is more expensive.
+Scenario: your bill is high on Japanese text — same sentences cost 2–3× the tokens of
+English.
+Embeddings
+What. A vector (list of numbers, e.g. 768–3072 dims) representing meaning. Similar
+meanings → nearby vectors.
+Why. Lets you measure semantic similarity mathematically (cosine similarity) — the
+backbone of retrieval, clustering, classification, dedup.
+Two kinds:token embeddings inside the model vs sentence/document embeddings
+from a dedicated embedding model (used for RAG search).
+Where. RAG retrieval, semantic search, recommendation, clustering, deduplication.
+3. The Transformer & attention
+What. The architecture behind all modern LLMs (2017, "Attention Is All You Need"). Its
+core is self-attention.
+Self-attention — the key idea. For each token, the model computes Query, Key, Value
+vectors. It scores how much each token should "attend to" every other token (Query · Key),
+softmaxes those scores into weights, and mixes the Values accordingly. This lets every
+token pull in relevant context from the whole sequence.
+Why it beat RNNs. RNNs process sequentially (slow, forget long-range info). Attention
+sees the whole sequence at once → parallelizable on GPUs and far better at long-range
+dependencies.
+Multi-head attention. Several attention "heads" run in parallel, each learning different
+relationships (syntax, coreference, etc.).
+The cost / tradeoff. Attention is O(n²) in sequence length — doubling context roughly
+quadruples attention compute. This is the reason long context is expensive, and why
+techniques like sparse/flash attention exist.
+Architecture families:
+Decoder-only (GPT, Claude, Llama) — generation. The dominant design.
+Encoder-only (BERT) — understanding/classification/embeddings.
+Encoder-decoder (T5) — translation, seq-to-seq.
+4. How LLMs are trained
+Modern LLMs go through stages:
+a) Pretraining
+What. Next-token prediction on massive web-scale text.
+Result. A "base model" — knowledgeable but not helpful/aligned; it just completes
+text.
+Cost. Enormous (thousands of GPUs, weeks/months). You rarely do this yourself.
+b) Supervised Fine-Tuning (SFT / instruction tuning)
+What. Train on curated (instruction → good response) pairs.
+Why. Teaches the model to follow instructions and behave like an assistant.
+c) Preference alignment
+RLHF (Reinforcement Learning from Human Feedback). Humans rank outputs →
+train a reward model → optimize the LLM against it (PPO). Aligns tone, helpfulness,
+safety.
+DPO (Direct Preference Optimization). Skips the separate reward model + RL loop;
+optimizes preferences directly. Simpler, cheaper, popular now.
+RLAIF. Uses AI feedback instead of humans to scale preference data.
+d) Reasoning post-training (the big recent shift)
+What. Training models to produce long internal chain-of-thought before answering,
+often via RL on verifiable rewards (math/code where you can check correctness).
+Why. Massively improves hard reasoning, math, coding, multi-step planning.
+Result. "Reasoning models" that spend more inference compute to think. Tradeoff:
+higher latency + token cost per answer.
+Key term — foundation model: a large pretrained model adapted to many tasks. Emergent
+abilities: capabilities that appear only past a certain scale.
+5. Inference & decoding
+Once trained, generation is controlled by decoding parameters:
+Temperature. Randomness. 0 = deterministic/focused (use for extraction, code,
+factual). High (0.7–1.0) = creative/diverse. Tradeoff: low = repetitive/safe, high =
+creative but more errors/hallucination.
+Top-p (nucleus) / Top-k. Restrict sampling to the most probable tokens. Controls
+diversity.
+Max tokens. Caps output length (and cost).
+Stop sequences. Force generation to end at a marker.
+Greedy vs sampling. Greedy always picks the top token (deterministic, can be
+dull/looping). Sampling introduces controlled randomness.
+Context window. Max tokens the model can attend to (input + output). Everything the
+model "knows" in a call must fit here. Tradeoff: bigger context = more capability but O(n²)
+cost, higher latency, and context rot (models attend worse to the middle of very long
+contexts — "lost in the middle").
+6. Prompting techniques
+Zero-shot. Just ask. Baseline.
+Few-shot / in-context learning. Give examples in the prompt. The model learns the
+pattern without weight updates. Why it matters: often replaces fine-tuning for simple
+format/style tasks.
+Chain-of-Thought (CoT). "Think step by step." Elicits reasoning → big gains on
+math/logic. (Reasoning models do this internally.)
+Self-consistency. Sample multiple CoT paths, take the majority answer. More reliable,
+more expensive.
+ReAct. Interleave Reasoning + Acting (tool calls). Foundation of agents.
+Structured output. Force JSON/schema for reliable downstream parsing.
+System prompt. Sets persona, rules, constraints — the highest-leverage lever.
+Tradeoff theme: better prompting techniques usually cost more tokens/latency. Match
+technique to task difficulty.
+7. The adaptation spectrum — Prompting vs RAG vs Fine-tuning
+This is one of the most-asked interview distinctions. Three ways to make a model do what
+you want:
+Prompting (context) RAG (retrieval) Fine-tuning (weights)
+Changes Nothing — just the Adds retrieved facts at query Updates model weights
+input time
+Best for Behavior, format, Injecting knowledge that Teaching style, format,
+simple tasks changes/grows or a skill
+Freshness Manual Always current (re-index) Frozen at training time
+Cost/effort Lowest Medium Highest (data + compute
++ MLOps)
+Hallucination High if no grounding Lower (grounded + citable) Doesn't add facts
+reliably
+The rule of thumb interviewers want:
+Need fresh/proprietary knowledge → RAG.
+Need consistent style/format/behavior or a narrow skill → fine-tune.
+Both → do both (fine-tune for behavior, RAG for facts).
+Never fine-tune to "add facts" — it's expensive, forgets, and hallucinates. That's
+RAG's job.
+Scenario: "Make the bot answer from our constantly-updated policy docs in our brand
+voice." → RAG for the policies + light fine-tune (or a strong system prompt) for the voice.
+8. RAG in depth (incl. GraphRAG)
+Core pipeline (3 stages):
+1. Indexing: load → chunk (fixed-size w/ overlap, or semantic/structural) → embed →
+store in vector DB with metadata.
+2. Retrieval: embed the query → hybrid search (BM25 keyword + semantic vector, fused
+via RRF) → rerank top-k with a cross-encoder → apply a relevance threshold.
+3. Generation: inject retrieved context, instruct grounding + citations + "say I don't
+know."
+Chunking tradeoff: small = precise but context-poor; large = context-rich but noisy +
+costly. ~256–512 tokens, 10–20% overlap is a common default.
+Advanced retrieval: query rewriting/expansion, multi-query, HyDE, parent-document
+retrieval, contextual retrieval.
+GraphRAG (the "knowledge graph" evolution)
+What. Instead of treating docs as isolated chunks, extract entities and relationships
+into a knowledge graph, then retrieve subgraphs/paths.
+Why. Classic RAG excels when the answer sits in one passage. It struggles with multi-
+hop questions, cross-document linking, and "the answer is a relationship, not a
+paragraph." GraphRAG models those relationships explicitly and supports
+community/global summaries for "what are the themes across all docs?" questions.
+Where. Complex knowledge bases — interlinked policies, legal/medical/financial
+reasoning chains, "how does X connect to Y across 50 docs."
+Tradeoffs. Graph construction is expensive (entity/relation extraction can be noisy),
+harder to keep incrementally updated, and heavier infra than a vector DB. Lightweight
+variants (LightRAG, HippoRAG-style, subgraph retrieval) reduce cost.
+2026 status: an active, maturing area — many enterprises use hybrid vector + graph
+retrieval rather than pure GraphRAG.
+Common RAG failure modes: retrieval miss, bad chunk boundaries, context ignored,
+hallucination on empty context → fixes: hybrid + rerank, overlap/semantic chunking,
+grounding prompt, relevance threshold, faithfulness evals.
+9. Fine-tuning methods
+Full fine-tuning: update all weights. Powerful but expensive, needs lots of data + GPUs, and
+risks catastrophic forgetting. Rarely necessary.
+PEFT (Parameter-Efficient Fine-Tuning) — the practical path:
+LoRA (Low-Rank Adaptation). Freeze the base model; train small "adapter" matrices
+injected into layers. ~99% fewer trainable params, cheap, swappable per task.
+QLoRA. LoRA on top of a quantized (4-bit) base model → fine-tune large models on a
+single GPU. The go-to for cost-constrained fine-tuning.
+When to fine-tune (interview answer): consistent format/structure, a specific tone/voice, a
+narrow classification/extraction skill, latency/cost (distill a big model's behavior into a small
+one), or when prompting is too long/unreliable. When NOT to: to add facts (use RAG),
+when data is scarce, or when a good prompt already works.
+Data matters most. Quality > quantity. A few hundred to a few thousand clean examples
+often beats a huge noisy set.
+10. Agents & tool use
+What. An LLM in a think → act → observe loop: it reasons, calls a tool (search, DB, API,
+code), observes the result, and repeats until done.
+Why. Extends the model beyond text: real-time data, actions, computation, multi-step
+tasks.
+Core components (2026 "agent stack"): reasoning model · tools (increasingly via MCP, a
+standard tool-connection protocol) · memory (now a first-class primitive, not just a vector
+DB) · orchestration loop · guardrails.
+Why agents fail → the fix:
+Wrong tool → clear, non-overlapping tool descriptions + schemas.
+Loops → explicit stopping/done condition.
+Over-stepping → max-step budget.
+Tool errors → validation + retry/fallback.
+Risky actions → human-in-the-loop approval.
+Context bloat over long runs → memory compression/summarization.
+Key tradeoff — agent vs workflow: deterministic workflows are more reliable when the
+path is known; use true agents only when the task needs dynamic planning. Simpler = more
+reliable. Reasoning models now let some multi-step chains collapse into a single call.
+Patterns: ReAct, plan-and-execute, reflection, multi-agent (specialized agents
+collaborating — powerful but adds coordination complexity/cost).
+11. Evaluation
+Offline (before ship):
+Golden test set of representative inputs + reference answers.
+RAG metrics: context relevance/precision, faithfulness (grounded in context?),
+answer relevance/correctness. Tools like Ragas.
+LLM-as-judge: a strong model scores outputs on a rubric — scalable but biased
+(position/verbosity); calibrate against human labels.
+Human eval: gold standard for edge cases/calibration.
+Online (after ship):
+Safe rollout: feature flag / canary / A-B.
+Live signals: thumbs, task completion, escalation rate, latency, cost, retention.
+Regression suite: re-run offline evals on every prompt/model change; version
+prompts.
+Why it's a seniority signal: evals separate people who ship demos from people who ship
+products. "How do you know it's good?" should never get a hand-wavy answer.
+12. Production: serving, latency, cost, scaling, monitoring
+Latency/cost drivers: tokens in (context) · tokens out · model size · number of LLM calls ·
+retrieval time.
+Levers (each with a tradeoff):
+Caching (exact + semantic) → faster/cheaper; tradeoff: staleness → short TTL.
+Model routing → small model for easy, flagship for hard; cuts cost 5–10×.
+Context compression (fewer chunks, rerank, trim) → fewer tokens.
+Streaming → fixes perceived latency.
+Smaller/distilled/quantized models, batching, prompt caching (provider feature
+that caches repeated prefixes).
+Handling 10× traffic spikes: concurrency limits → queue overflow → timeouts. Fixes:
+request queue, autoscaling ( GPU cold-start → keep warm capacity), rate limiting / load
+⚠
+shedding, graceful degradation (fall back to cache/smaller model), circuit breakers.
+Serving internals worth knowing:KV cache (stores past keys/values so you don't
+recompute the whole sequence each token — the main inference-memory cost),
+continuous batching, and specialized servers (vLLM-style) that maximize GPU
+throughput.
+Monitoring: latency p50/p95/p99 (not average) · cost/request · token usage · error/timeout
+rate · cache hit rate · quality signals (thumbs, escalation) · drift · tracing every step (essential
+for RAG/agents). Alert on p95 latency, error rate, cost anomalies.
+13. Advanced architecture concepts
+Mixture of Experts (MoE). Model has many "expert" sub-networks; each token
+activates only a few. → huge total params but low active params per token = frontier
+quality at lower inference cost. (Most 2026 frontier + open models are MoE.)
+Long context. Windows now reach ~1M tokens via efficient/sparse attention.
+Tradeoff: cost, latency, and "lost in the middle." RAG is still often cheaper/sharper than
+stuffing everything in context.
+Quantization. Store weights in fewer bits (FP16 → INT8/INT4). Shrinks memory +
+speeds inference with small quality loss. Enables local/edge deployment.
+Distillation. Train a small "student" to mimic a large "teacher." Cheaper, faster models
+that retain much of the capability — a major 2026 trend (small models matching last
+year's giants).
+Multimodality. Models natively handle text + images + audio + (increasingly) video,
+mapping all modalities into a shared representation. Now standard, not a luxury.
+Flash attention. Memory-efficient attention implementation that makes long
+sequences tractable.
+14. The 2026 landscape (latest)
+(Fast-moving — verify current leaders before an interview; leaderboards shift every
+quarter.)
+The reasoning-model era. Post-2025, top models produce visible/internal reasoning
+traces and spend inference compute to think. This reshaped agents — some multi-
+step chains now collapse into a single reasoning call.
+MCP standardized tools. The Model Context Protocol became the common way to
+connect models to tools/data, and the whole "tools layer" of the agent stack was rebuilt
+around it.
+Memory as a first-class primitive. Persistent cross-session memory is now core agent
+architecture, not a vector-DB afterthought.
+Small/fast models closing the gap. Distillation + quantization + MoE mean 7B-class
+models now rival last year's 70B; "Flash"-tier models beat previous flagships on
+coding/agentic tasks while running several times faster. Cost-to-performance is the
+new battleground.
+Open-weight surge. Strong open models (DeepSeek-V4, Llama 4, Qwen, Mistral,
+Kimi) give cost-constrained teams a credible path to near-frontier reasoning/coding,
+especially for self-hosting/data-restricted use.
+Closed frontier still leads the hardest reasoning, broadest agentic ecosystems, and
+most complex multimodal workflows — but pick a model per workload, not by brand.
+GraphRAG / hybrid retrieval maturing for multi-hop, relationship-heavy enterprise
+knowledge.
+Practical takeaway for interviews: don't claim "X is the best LLM." Say: the best
+model depends on the workload — benchmark 2–3 against your own data, and expect
+the answer to change in months.
+15. Key-concepts glossary (rapid-fire)
+Token / context window / KV cache — unit of text / max attendable tokens / cached
+attention state.
+Embedding — meaning as a vector; basis of semantic search.
+Attention (Q/K/V), multi-head — how tokens share context; O(n²) cost.
+Pretraining / SFT / RLHF / DPO / RLAIF — the training stages.
+CoT / self-consistency / ReAct — reasoning + acting prompt patterns.
+RAG / hybrid search / reranking / GraphRAG — grounding with retrieval.
+LoRA / QLoRA / PEFT — cheap fine-tuning.
+MoE / quantization / distillation — efficiency techniques.
+Temperature / top-p / top-k — decoding controls.
+Hallucination / faithfulness / grounding — factuality trio.
+MCP — standard protocol for connecting models to tools.
+Agent loop (think–act–observe), guardrails, memory — agent building blocks.
+p95/p99 latency, streaming, model routing, prompt caching — production levers.
+16. Tradeoff cheat-sheet & scenario table
+Fast tradeoff recall:
+Bigger context ↔ more cost/latency + lost-in-the-middle.
+Higher temperature ↔ more creativity + more hallucination.
+Fine-tune ↔ great for behavior, bad for facts, high effort.
+RAG ↔ fresh/citable facts, but adds retrieval complexity + failure modes.
+Agents ↔ powerful autonomy, but less reliable than fixed workflows.
+Caching ↔ speed/cost win, but staleness.
+Bigger model ↔ smarter, but slower/pricier → route by difficulty.
+Scenario → right tool:
+Scenario Answer
+Answer from constantly-updated internal RAG (+ rerank, threshold)
+docs
+Enforce a strict JSON output format every Fine-tune or structured-output prompting
+time
+Multi-hop "how does A relate to C across GraphRAG / hybrid retrieval
+many docs"
+Cut an 8-second, expensive response Cache + route + trim context + stream
+Handle 10× traffic spike Queue + autoscale + warm capacity + load-shed
+Agent takes 10 steps for a 2-step task Max-step cap + clear tool descriptions + done
+condition
+Same bot in our brand voice Light fine-tune / system prompt for voice + RAG for
+facts
+Run a capable model on-device Quantized + distilled small model
+Reduce hallucinations Grounding prompt + relevance threshold +
+faithfulness evals
+How to study this
+Don't memorize — for each concept, be able to say its What, Why, and one Tradeoff out
+loud in 20 seconds. That's exactly what a 5-year interviewer probes. Pair this with the
+interview-prep guide's 12 questions and drill both out loud.

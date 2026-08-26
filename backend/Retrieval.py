@@ -1,30 +1,27 @@
 from Embedding import create_embedding
 from Chromadb import collection
 
-def search_context(query, top_k=5):
-    # Create an embedding for the query
+
+def search_context(query, n_results=3):
+
     query_embedding = create_embedding(query)
 
-    # Perform a similarity search in the ChromaDB collection
     results = collection.query(
         query_embeddings=[query_embedding],
-        n_results=top_k,
+        n_results=n_results,
         include=["documents", "metadatas", "distances"]
     )
-    # Get the documents from the first query
+
     documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
 
-    # Combine chunks into one context
-    context = "\n\n---\n\n".join(documents)
+    context_parts = []
 
-    return context
+    for document, metadata in zip(documents, metadatas):
+        source = metadata["source"]
 
-# query = "What is this book about the Evaluation and guidelined from childhood?"
+        context_parts.append(
+            f"[Source: {source}]\n{document}"
+        )
 
-# results = retrieve_relevant_chunks(query, top_k=6)
-# print(f"Top {len(results['documents'][0])} relevant chunks for the query: '{query}'")
-
-# for i, document in enumerate(results["documents"][0]):
-#     print(f"\n--- Result {i + 1} ---")
-#     print(document)
-#     print("Distance:", results["distances"][0][i])
+    return "\n\n---\n\n".join(context_parts)

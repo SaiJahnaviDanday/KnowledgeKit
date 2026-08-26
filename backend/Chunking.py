@@ -2,6 +2,7 @@ import pdfplumber
 import os
 from pathlib import Path
 
+DOCUMENTS_DIR = Path(__file__).parent.parent / "documents"
 
 def extract_pdf_to_text(pdf_path):
     full_text = ""
@@ -19,10 +20,7 @@ def extract_pdf_to_text(pdf_path):
     return full_text
 
 
-def chunk_text(txt_name, chunk_size, chunk_overlap):
-    file_path = Path(__file__).parent.parent / "documents" / txt_name
-    with open(file_path, "r", encoding="utf-8") as f:
-        text = f.read()
+def chunk_text(text, chunk_size, chunk_overlap):
     chunk=[]
     start=0
     while start < len(text):

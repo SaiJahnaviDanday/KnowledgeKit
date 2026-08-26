@@ -15,31 +15,48 @@ client = AsyncOpenAI(
 messages = [
     {"role": "system",
      "content": "You are a helpful AI assistant. "
-            "Use the provided context when it is relevant to answer the user's question. "
+            "Use only the provided context when it is relevant to answer the user's question. for example, if the user asks a question about a specific document, you should only use information from that document to answer the question. "
             "If the answer cannot be found in the context and you don't know the answer, "
             "say 'I don't know'."}
 ]
 
+def should_skip_retrieval(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    greeting_starters = (
+        "hi",
+        "hello",
+        "hey",
+        "good morning",
+        "good afternoon",
+        "good evening",
+    )
+
+    return normalized in greeting_starters or any(
+        normalized.startswith(f"{greeting} ") for greeting in greeting_starters
+    )
+
+
 async def chat(user_prompt: str, stream: bool = True):
     messages.append({"role": "user", "content": user_prompt})
     print(f"User prompt: {user_prompt}")
-    context = search_context(user_prompt,5)
-    print(f"Retrieved context:\n{context}\n")
-    # Create a message containing the retrieved context
-    context_message = {
-        "role": "system",
-        "content": f"""
+    request_messages = list(messages)
+
+    if should_skip_retrieval(user_prompt):
+        print("Skipping retrieval for greeting-like prompt.")
+    else:
+        context = search_context(user_prompt, 5)
+        print(f"Retrieved context:\n{context}\n")
+        context_message = {
+            "role": "system",
+            "content": f"""
         Relevant information from the knowledge base:
 
     {context}
     """
-    }
+        }
+        request_messages.append(context_message)
 
     # Build messages for THIS request
-    request_messages = messages + [
-        context_message,
-        {"role": "user", "content": user_prompt}
-    ]
     print(f"Sending request to model '{model}' with {len(request_messages)} messages...")
     response = await client.chat.completions.create(
         model=model,

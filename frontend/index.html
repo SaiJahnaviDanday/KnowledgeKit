@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnowledgeKit Chat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="shell">
+    <section class="panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">KnowledgeKit</p>
+          <h1>Chat with your documents</h1>
+        </div>
+        <span class="status">Local</span>
+      </header>
+
+      <div id="messages" class="messages">
+        <div class="bubble bot">
+          Ask a question about the loaded knowledge base.
+        </div>
+      </div>
+
+      <form id="chat-form" class="composer">
+        <input id="message-input" type="text" placeholder="Type your message..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
