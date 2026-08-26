@@ -37,8 +37,8 @@ env/
 .DS_Store
 Thumbs.db
 
-# Environment - explicitly do NOT ignore .env
-# !.env
+# Environment
+.env
 
 # SQLite
 *.sqlite3

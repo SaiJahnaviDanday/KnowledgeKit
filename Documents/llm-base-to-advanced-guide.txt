@@ -1,5 +1,5 @@
 LLMs: Base to Advanced — Complete Reference
-For: Vishnu · AI/LLM Engineer interview prep Structure: each major concept covered as
+AI/LLM Engineer interview prep Structure: each major concept covered as
 What → Why → How → Where → Tradeoffs → Scenario, followed by cheat-sheets and the
 current 2026 landscape.
 Table of contents
