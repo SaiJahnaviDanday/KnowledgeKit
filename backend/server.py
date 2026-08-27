@@ -59,8 +59,8 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
-            reply = asyncio.run(chat(prompt, stream=False))
-            self._send(200, json.dumps({"reply": reply}))
+            result = asyncio.run(chat(prompt, stream=True))
+            self._send(200, json.dumps(result))
         except Exception as exc:
             self._send(500, json.dumps({"error": str(exc)}))
 

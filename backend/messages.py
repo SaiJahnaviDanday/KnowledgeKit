@@ -1,6 +1,7 @@
 from openai import AsyncOpenAI
 import asyncio
 import os 
+import time
 from dotenv import load_dotenv
 from Retrieval import search_context
 
@@ -40,16 +41,17 @@ async def chat(user_prompt: str, stream: bool = True):
     messages.append({"role": "user", "content": user_prompt})
     print(f"User prompt: {user_prompt}")
     request_messages = list(messages)
+    request_started_at = time.perf_counter()
 
     if should_skip_retrieval(user_prompt):
         print("Skipping retrieval for greeting-like prompt.")
     else:
-        context = search_context(user_prompt, 5)
-        print(f"Retrieved context:\n{context}\n")
+        context = search_context(user_prompt, n_results=5, max_distance=1.2, max_chunks=3)
+        print(f"Optimized context:\n{context}\n")
         context_message = {
             "role": "system",
             "content": f"""
-        Relevant information from the knowledge base:
+        Relevant information from the knowledge base after filtering and deduplication:
 
     {context}
     """
@@ -61,23 +63,34 @@ async def chat(user_prompt: str, stream: bool = True):
     response = await client.chat.completions.create(
         model=model,
         messages=request_messages,
-        stream=stream
+        stream=True
     )
-    if stream:
-        full_response = ""
-        async for chunk in response:
-           # print(chunk)
-            content = chunk.choices[0].delta.content
-            if content:
-                print(content, end="", flush=True)
-                full_response += content
-        messages.append({"role": "assistant", "content": full_response})
-        print()  # New line after response
-        return full_response
-    else:
-        assistant_msg = response.choices[0].message.content
-        messages.append({"role": "assistant", "content": assistant_msg})
-        return assistant_msg
+
+    full_response = ""
+    first_token_at = None
+
+    async for chunk in response:
+        content = chunk.choices[0].delta.content
+        if content:
+            if first_token_at is None:
+                first_token_at = time.perf_counter()
+                ttft_ms = (first_token_at - request_started_at) * 1000
+                print(f"\nTime to first token: {ttft_ms:.2f} ms")
+            print(content, end="", flush=True)
+            full_response += content
+
+    total_ms = (time.perf_counter() - request_started_at) * 1000
+    ttft_ms = ((first_token_at - request_started_at) * 1000) if first_token_at else None
+
+    messages.append({"role": "assistant", "content": full_response})
+    print()
+    print(f"Full response time: {total_ms:.2f} ms")
+
+    return {
+        "reply": full_response,
+        "ttft_ms": ttft_ms,
+        "total_ms": total_ms,
+    }
     
 async def main():
     print("Chat with AI (type 'quit' to exit)\n")

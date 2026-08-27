@@ -32,7 +32,14 @@ form.addEventListener("submit", async (event) => {
     });
 
     const data = await response.json();
-    typing.textContent = data.reply || data.error || "No response.";
+    if (data.error) {
+      typing.textContent = data.error;
+    } else {
+      const reply = data.reply || "No response.";
+      const ttft = typeof data.ttft_ms === "number" ? `TTFT: ${data.ttft_ms.toFixed(2)} ms` : "TTFT: n/a";
+      const total = typeof data.total_ms === "number" ? `Full response: ${data.total_ms.toFixed(2)} ms` : "Full response: n/a";
+      typing.textContent = `${reply}\n\n${ttft}\n${total}`;
+    }
   } catch (error) {
     typing.textContent = "Failed to reach the server.";
   } finally {

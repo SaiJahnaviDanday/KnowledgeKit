@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from Chunking import chunk_text, extract_pdf_to_text
+from Chunking import chunk_text, extract_pdf_to_text, chunk_books_text
 from Embedding import create_embedding
 from Chromadb import store_chunks
 
@@ -40,11 +40,16 @@ def indexing():
             print(f"Skipping {file_path.name}: No readable text found")
             continue
 
-        chunks = chunk_text(
-            text,
-            chunk_size=1000,
-            chunk_overlap=200
-        )
+        if file_path.name.lower() == "books.txt":
+            chunks = chunk_books_text(text)
+            chunk_mode = "structured_book_record"
+        else:
+            chunks = chunk_text(
+                text,
+                chunk_size=1000,
+                chunk_overlap=200
+            )
+            chunk_mode = "fixed_size_text"
 
         print(f"Created {len(chunks)} chunks")
 
@@ -56,10 +61,24 @@ def indexing():
             all_embeddings.append(embedding)
 
             # Remember which document this chunk came from
-            all_metadata.append({
+            metadata = {
                 "source": file_path.name,
-                "chunk_index": index
-            })
+                "chunk_index": index,
+                "chunk_mode": chunk_mode,
+            }
+
+            if file_path.name.lower() == "books.txt":
+                lines = [line.strip() for line in chunk.splitlines() if line.strip()]
+                for line in lines:
+                    lowered = line.lower()
+                    if lowered.startswith("title:"):
+                        metadata["title"] = line.split(":", 1)[1].strip()
+                    elif lowered.startswith("author:"):
+                        metadata["author"] = line.split(":", 1)[1].strip()
+                    elif lowered.startswith("year:"):
+                        metadata["year"] = line.split(":", 1)[1].strip()
+
+            all_metadata.append(metadata)
 
             print(
                 f"Embedded {file_path.name} "

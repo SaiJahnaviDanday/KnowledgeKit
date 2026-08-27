@@ -1,6 +1,7 @@
 import pdfplumber
 import os
 from pathlib import Path
+import re
 
 DOCUMENTS_DIR = Path(__file__).parent.parent / "documents"
 
@@ -29,3 +30,81 @@ def chunk_text(text, chunk_size, chunk_overlap):
         start += chunk_size - chunk_overlap
         #print(chunk[-1])  # Print the last chunk for debugging
     return chunk
+
+
+def parse_books_text(text):
+    lines = [line.strip() for line in text.splitlines()]
+    records = []
+    current = []
+
+    def flush_current():
+        if current:
+            records.append("\n".join(current).strip())
+            current.clear()
+
+    for line in lines:
+        if not line:
+            flush_current()
+            continue
+
+        current.append(line)
+
+    flush_current()
+    return [record for record in records if record]
+
+
+def build_book_chunk(record_text):
+    lines = [line.strip() for line in record_text.splitlines() if line.strip()]
+    if not lines:
+        return None
+
+    title = lines[0]
+    author = ""
+    summary_lines = []
+    year = ""
+    price = ""
+    extra_lines = []
+
+    for line in lines[1:]:
+        lowered = line.lower()
+        if lowered.startswith("author:"):
+            author = line.split(":", 1)[1].strip()
+        elif lowered.startswith("summary:"):
+            summary_lines.append(line.split(":", 1)[1].strip())
+        elif lowered.startswith("year:"):
+            year = line.split(":", 1)[1].strip()
+        elif lowered.startswith("price:"):
+            price = line.split(":", 1)[1].strip()
+        elif lowered.startswith("pages:"):
+            extra_lines.append(line)
+        elif lowered.startswith("get on amazon"):
+            continue
+        else:
+            summary_lines.append(line)
+
+    summary = " ".join(summary_lines).strip()
+    parts = [f"Title: {title}"]
+    if author:
+        parts.append(f"Author: {author}")
+    if year:
+        parts.append(f"Year: {year}")
+    if price:
+        parts.append(f"Price: {price}")
+    if summary:
+        parts.append(f"Summary: {summary}")
+    if extra_lines:
+        parts.extend(extra_lines)
+
+    return "\n".join(parts).strip()
+
+
+def chunk_books_text(text):
+    records = parse_books_text(text)
+    chunks = []
+
+    for record in records:
+        chunk = build_book_chunk(record)
+        if chunk:
+            chunks.append(chunk)
+
+    return chunks

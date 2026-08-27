@@ -13,7 +13,9 @@ collection = client.get_or_create_collection(
 
 
 def store_chunks(chunks, embeddings, metadatas):
+    number_of_chunks = collection.count()
 
+    print(f"Your collection has {number_of_chunks} chunks.")
     ids = [
         str(uuid.uuid4())
         for _ in chunks
