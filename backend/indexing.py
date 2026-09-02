@@ -3,6 +3,7 @@ from pathlib import Path
 from Chunking import chunk_text, extract_pdf_to_text, chunk_books_text
 from Embedding import create_embedding
 from Chromadb import store_chunks
+from GraphRAG import build_graph
 
 
 DOCUMENTS_DIR = Path(__file__).parent.parent / "documents"
@@ -87,6 +88,9 @@ def indexing():
 
     # Store everything together
     if all_chunks:
+        build_graph(all_chunks, all_metadata)
+        print("Built graph_store.json from indexed chunks.")
+
         store_chunks(
             all_chunks,
             all_embeddings,

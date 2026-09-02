@@ -85,6 +85,52 @@ Pages: ~272
 Price: ~$15
 Year: 2021
 Get on Amazon
+1. The Hundred-Page Language Models Book
+Author: Andriy Burkov
+
+Summary:
+True to its title, this book offers a concise yet comprehensive introduction to language models, with a special focus on the "large" variety. Written by a machine learning expert with extensive industry experience, it aims to provide a foundational understanding of LLMs in a clearly explained manner without overwhelming the reader with unnecessary details. It begins with the basics of machine learning, including vectors, matrices, and optimization techniques, before transitioning to language modeling fundamentals like word embeddings. The book then covers crucial architectures such as Recurrent Neural Networks (RNNs) and provides a deep dive into the Transformer architecture that powers modern LLMs. While it selectively focuses on core concepts, it serves as an excellent starting point for both beginners and professionals looking to navigate their LLM learning journey. The book is offered on a "read first, buy later" principle, allowing readers to explore the content before purchasing.
+
+Price: Varies (offered on a "read first, buy later" basis)
+Year: 2025
+
+2. AI Engineering: Building Applications with Foundation Models
+Author: Chip Huyen
+
+Summary:
+This book by bestselling author Chip Huyen focuses on the emerging discipline of AI engineering—the process of building applications using readily available foundation models. It explains how AI engineering differs from traditional machine learning engineering and discusses the new AI stack. The book covers practical frameworks for developing AI applications efficiently and discusses different approaches to evaluating open-ended models. It is designed for AI application developers navigating the vast landscape of models, datasets, and evaluation benchmarks. With a strong emphasis on real-world deployment, it provides a practical guide for building applications that can be reliably deployed in production. The book has received excellent ratings, with a 4.9-star rating on Amazon.
+
+Price: Varies by retailer
+Year: 2025
+
+3. Build a Large Language Model (From Scratch)
+Author: Sebastian Raschka
+
+Summary:
+This bestselling book provides a hands-on, step-by-step guide to understanding LLMs from the inside out by building one from the ground up. Author Sebastian Raschka guides readers through creating a GPT-style LLM that can run on a laptop, using Python and the PyTorch deep learning library. Without relying on any existing LLM libraries, you will code a base model, evolve it into a text classifier, and ultimately create a chatbot that can follow conversational instructions. The book covers each stage of the process, from planning and coding to training and fine-tuning, with clear text, diagrams, and examples. It spans over 350 pages across seven chapters and five appendices. The book has received excellent ratings, with a 4.7-star rating on Amazon.
+
+Price: Approximately $59.99 USD (List Price)
+Year: 2024
+
+4. Hands-On Large Language Models: Language Understanding and Generation
+Author: Jay Alammar & Maarten Grootendorst
+
+Summary:
+Written by知名 AI experts, this book provides a practical, visually-rich introduction to LLMs, featuring nearly 300 illustrations to help readers grasp core concepts. It teaches you how to use the power of pre-trained large language models for use cases like copywriting and summarization. You will learn to create semantic search systems that go beyond keyword matching using methods like dense retrieval and reranking. The book also covers the architecture of Transformer language models that excel at text generation and representation. Additionally, it explores how to build advanced LLM pipelines to cluster text documents and explore their topics. It provides a deeper understanding of training LLMs and optimizing them through fine-tuning, contrastive fine-tuning, and in-context learning.
+
+Price: Varies by retailer
+Year: 2024
+
+5. The LLM Engineering Handbook
+Author: Paul Iusztin & Maxime Labonne
+
+Summary:
+This is an extremely practical resource for building, fine-tuning, and deploying LLMs efficiently. It covers the complete lifecycle of LLM-based products, guiding you from playing with GPT to building real LLM applications. The book covers a wide range of essential topics including prompt engineering, Retrieval Augmented Generation (RAG), function calling, model evaluation, and actionable examples. It provides a deep dive into data engineering, supervised fine-tuning, and deploying LLMs with MLOps, covering real-time inference and optimization. The authors walk you through how to design, build, and deploy a production-grade LLM application, specifically an "LLM twin" that writes in your personal style using your digital data. It provides a framework for thinking through the architecture and workflows involved in turning an LLM into a working product. It has a foreword by Hugging Face's CTO.
+
+Price: Varies by retailer
+Year: 2025
+
+
 
 Power and Prediction — Agrawal, Gans & Goldfarb
 This is the book for the business reader. Three economists from the University of Toronto reframe AI in the language executives actually think in: AI is a drop in the cost of prediction, and when the cost of something falls dramatically, it reshapes entire systems.

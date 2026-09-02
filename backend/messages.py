@@ -1,9 +1,11 @@
 from openai import AsyncOpenAI
 import asyncio
 import os 
+import re
 import time
 from dotenv import load_dotenv
-from Retrieval import search_context
+from Retrieval import search_context, search_web_context
+from GraphRAG import search_graph_context
 
 # Load .env file
 load_dotenv()
@@ -21,6 +23,23 @@ messages = [
             "say 'I don't know'."}
 ]
 
+DOCUMENT_HINTS = {
+    "book",
+    "books",
+    "document",
+    "pdf",
+    "chapter",
+    "summary",
+    "author",
+    "title",
+    "year",
+    "page",
+    "pages",
+    "book name",
+    "llm"
+}
+
+
 def should_skip_retrieval(user_prompt: str) -> bool:
     normalized = user_prompt.strip().lower()
     greeting_starters = (
@@ -37,6 +56,87 @@ def should_skip_retrieval(user_prompt: str) -> bool:
     )
 
 
+def is_specific_document_query(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    tokens = [token for token in normalized.split() if token]
+
+    if len(tokens) >= 4:
+        return True
+
+    if any(hint in normalized for hint in DOCUMENT_HINTS):
+        return True
+
+    if any(char.isdigit() for char in normalized):
+        return True
+
+    if "\"" in normalized or "'" in normalized:
+        return True
+
+    return False
+
+
+def is_book_query(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    return bool(re.search(r"\bbooks?\b", normalized))
+
+
+def is_mixed_book_query(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    explanation_signals = (
+        "tell me",
+        "explain",
+        "what is",
+        "what are",
+        "how does",
+        "about",
+    )
+    recommendation_signals = ("suggest", "recommend", "give me", "find")
+    return (
+        is_book_query(normalized)
+        and any(signal in normalized for signal in explanation_signals)
+        and any(signal in normalized for signal in recommendation_signals)
+    )
+
+
+def should_use_web_search(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    web_signals = (
+        "search",
+        "search about",
+        "latest",
+        "current",
+        "today",
+        "news",
+        "web",
+        "internet",
+        "search the web",
+        "look up",
+        "online",
+        "browse",
+    )
+    return any(signal in normalized for signal in web_signals)
+
+
+def should_use_graph_search(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    graph_topics = ("research", "article", "paper", "llm", "model", "technique")
+    graph_relationships = (
+        "how did",
+        "how has",
+        "influenced",
+        "relationship",
+        "connected",
+        "evolved",
+        "improved",
+        "introduced",
+        "led to",
+    )
+    return (
+        any(topic in normalized for topic in graph_topics)
+        and any(signal in normalized for signal in graph_relationships)
+    )
+
+
 async def chat(user_prompt: str, stream: bool = True):
     messages.append({"role": "user", "content": user_prompt})
     print(f"User prompt: {user_prompt}")
@@ -46,17 +146,69 @@ async def chat(user_prompt: str, stream: bool = True):
     if should_skip_retrieval(user_prompt):
         print("Skipping retrieval for greeting-like prompt.")
     else:
-        context = search_context(user_prompt, n_results=5, max_distance=1.2, max_chunks=3)
-        print(f"Optimized context:\n{context}\n")
-        context_message = {
-            "role": "system",
-            "content": f"""
-        Relevant information from the knowledge base after filtering and deduplication:
+        context = ""
+        if should_use_web_search(user_prompt):
+            context = search_web_context(user_prompt, max_results=3)
+            print(f"Web context:\n{context}\n")
+            if not context:
+                print("Web search returned no context.")
+        if should_use_graph_search(user_prompt):
+            graph_context = search_graph_context(user_prompt, max_chunks=5)
+            semantic_context = search_context(
+                user_prompt,
+                n_results=8,
+                max_distance=1.2,
+                max_chunks=3,
+                keyword_first=False,
+            )
+            context = "\n\n---\n\n".join(
+                part for part in (graph_context, semantic_context) if part
+            )
+            print(f"Graph and semantic context:\n{context}\n")
+        elif is_specific_document_query(user_prompt):
+            mixed_book_query = is_mixed_book_query(user_prompt)
+            if mixed_book_query:
+                explanation_context = search_context(
+                    user_prompt,
+                    n_results=8,
+                    max_distance=1.2,
+                    max_chunks=3,
+                    keyword_first=False,
+                )
+                books_context = search_context(
+                    f"books related to {user_prompt}",
+                    n_results=8,
+                    max_distance=1.2,
+                    max_chunks=3,
+                    source_filter="Books.txt",
+                    keyword_first=False,
+                )
+                context = "\n\n---\n\n".join(
+                    part for part in (explanation_context, books_context) if part
+                )
+            else:
+                source_filter = "Books.txt" if is_book_query(user_prompt) else None
+                context = search_context(
+                    user_prompt,
+                    n_results=5,
+                    max_distance=1.2,
+                    max_chunks=3,
+                    source_filter=source_filter,
+                )
+            print(f"Retrieved context:\n{context}\n")
+        else:
+            print("Skipping retrieval for vague prompt without document-specific intent.")
+
+        if context:
+            context_message = {
+                "role": "system",
+                "content": f"""
+        Relevant information from the available context source after filtering and deduplication:
 
     {context}
     """
-        }
-        request_messages.append(context_message)
+            }
+            request_messages.append(context_message)
 
     # Build messages for THIS request
     print(f"Sending request to model '{model}' with {len(request_messages)} messages...")

@@ -37,6 +37,16 @@ def parse_books_text(text):
     records = []
     current = []
 
+    def is_book_title(line):
+        # Supports both "Title - Author" records and numbered book lists.
+        if re.match(r"^\d+\.\s+\S+", line):
+            return True
+        return (
+            len(line) <= 100
+            and "." not in line
+            and bool(re.search(r"\s(?:[\u2014\u2013\ufffd])\s+\S+", line))
+        )
+
     def flush_current():
         if current:
             records.append("\n".join(current).strip())
@@ -44,10 +54,18 @@ def parse_books_text(text):
 
     for line in lines:
         if not line:
+            continue
+
+        if is_book_title(line):
             flush_current()
+        elif not current:
+            # Ignore the list introduction before the first book title.
             continue
 
         current.append(line)
+
+        if line.lower().startswith("get on amazon"):
+            flush_current()
 
     flush_current()
     return [record for record in records if record]
