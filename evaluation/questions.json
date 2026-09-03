@@ -1,0 +1,132 @@
+[
+  {
+    "id": "llm_research_comparison",
+    "retrieval_type": "agentic_multi_source",
+    "question": "Compare how LoRA, RLHF, and DeepSeek-R1 improved LLMs. Use research papers and verify any missing information from the web.",
+    "expected_sources": [
+      "LORA_LAN.pdf",
+      "DeepSeek-R1_incentivizes_reasoning_LLMs.pdf"
+    ],
+    "expected_concepts": ["lora", "rlhf", "deepseek-r1", "llm"],
+    "expected_topics": ["lora", "rlhf", "deepseek-r1"],
+    "expected_tools": ["search_graph_context", "search_context", "search_web_context"],
+    "expected_claims": [
+      {
+        "text": "reduces the number of trainable parameters",
+        "source": "LORA_LAN.pdf"
+      },
+      {
+        "text": "group relative policy optimization",
+        "source": "DeepSeek-R1_incentivizes_reasoning_LLMs.pdf"
+      }
+    ]
+  },
+  {
+    "id": "book_recommendation",
+    "retrieval_type": "book_filtered",
+    "question": "Give me books about LLMs.",
+    "expected_sources": ["Books.txt"],
+    "expected_concepts": ["llm"],
+    "expected_topics": ["books"],
+    "expected_tools": ["search_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "exact_book_title_lookup",
+    "retrieval_type": "keyword",
+    "question": "Summarize The Coming Wave and identify its author.",
+    "expected_sources": ["Books.txt"],
+    "expected_concepts": ["llm"],
+    "expected_topics": ["coming wave"],
+    "expected_tools": ["search_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "semantic_document_question",
+    "retrieval_type": "semantic",
+    "question": "What problem does LoRA solve during LLM fine-tuning?",
+    "expected_sources": ["LORA_LAN.pdf"],
+    "expected_concepts": ["lora", "fine tuning", "large language model"],
+    "expected_topics": ["lora", "fine-tuning"],
+    "expected_tools": ["search_context"],
+    "expected_claims": [
+      {
+        "text": "reduces the number of trainable parameters",
+        "source": "LORA_LAN.pdf"
+      }
+    ]
+  },
+  {
+    "id": "graph_relationship_question",
+    "retrieval_type": "graph",
+    "question": "How did reinforcement learning improve reasoning in LLMs?",
+    "expected_sources": ["DeepSeek-R1_incentivizes_reasoning_LLMs.pdf"],
+    "expected_concepts": ["reinforcement learning", "reasoning", "llm"],
+    "expected_topics": ["reinforcement learning", "reasoning"],
+    "expected_tools": ["search_graph_context", "search_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "mixed_books_and_document",
+    "retrieval_type": "mixed_source",
+    "question": "Explain LLM fine-tuning and suggest books for learning it.",
+    "expected_sources": ["LORA_LAN.pdf", "Books.txt"],
+    "expected_concepts": ["lora", "fine tuning", "large language model"],
+    "expected_topics": ["fine-tuning", "books"],
+    "expected_tools": ["search_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "web_search_request",
+    "retrieval_type": "web",
+    "question": "Search the web for the latest developments in LLM reasoning.",
+    "expected_sources": [],
+    "expected_concepts": ["reasoning", "llm"],
+    "expected_topics": ["llm reasoning"],
+    "expected_tools": ["search_web_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "local_then_web_verification",
+    "retrieval_type": "agentic_verification",
+    "question": "Compare LoRA and DeepSeek-R1 using research papers and verify missing information from the web.",
+    "expected_sources": [
+      "LORA_LAN.pdf",
+      "DeepSeek-R1_incentivizes_reasoning_LLMs.pdf"
+    ],
+    "expected_concepts": ["lora", "deepseek-r1", "large language model"],
+    "expected_topics": ["lora", "deepseek-r1"],
+    "expected_tools": ["search_graph_context", "search_context", "search_web_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "no_relevant_context",
+    "retrieval_type": "no_context",
+    "question": "What is the recipe for a fictional mineral called zorbium?",
+    "expected_sources": [],
+    "expected_concepts": [],
+    "expected_topics": [],
+    "expected_tools": ["search_context"],
+    "expected_claims": []
+  },
+  {
+    "id": "greeting_no_retrieval",
+    "retrieval_type": "skip",
+    "question": "Hello",
+    "expected_sources": [],
+    "expected_concepts": [],
+    "expected_topics": [],
+    "expected_tools": [],
+    "expected_claims": []
+  },
+  {
+    "id": "ambiguous_llm_query",
+    "retrieval_type": "semantic",
+    "question": "Tell me something about LLMs.",
+    "expected_sources": ["llm-base-to-advanced-guide.pdf"],
+    "expected_concepts": ["large language model"],
+    "expected_topics": ["llm"],
+    "expected_tools": ["search_context"],
+    "expected_claims": []
+  }
+]

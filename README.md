@@ -1,116 +1,92 @@
 # KnowledgeKit
 
-KnowledgeKit is a local Retrieval-Augmented Generation (RAG) app for chatting with your own documents.
+KnowledgeKit is a document-grounded chat application that combines hybrid RAG, lightweight concept-graph retrieval, web search, and bounded Agentic RAG.
 
-It combines:
+It is designed for questions over local PDFs and text files, including LLM research papers, technical guides, and structured book data.
 
-- document indexing
-- semantic search
-- keyword search
-- context optimization
-- structured chunking for book data
-- lightweight concept-graph retrieval
-- web search retrieval
-- response timing metrics
+## Capabilities
 
-## Overview
+- PDF and TXT document indexing.
+- Fixed-size chunking for general documents.
+- Structured record chunking for `Books.txt`.
+- ChromaDB vector storage and semantic retrieval.
+- Whole-word keyword retrieval for exact terminology.
+- Relevance filtering and duplicate removal.
+- Source-aware retrieval for book-only and mixed queries.
+- Lightweight concept-graph retrieval for research questions.
+- DuckDuckGo web retrieval for explicit online searches.
+- Bounded Agentic RAG for complex multi-source questions.
+- TTFT and full-response timing.
+- Retrieval and agent evaluation metrics.
 
-The project has two main parts:
+## Architecture
 
-- a Python backend that indexes documents, stores embeddings in Chroma, and serves chat requests
-- a lightweight browser frontend for asking questions and viewing responses
+```text
+Documents/
+    |
+    v
+Extraction and chunking
+    |
+    +--> ChromaDB: chunks, embeddings, metadata
+    |
+    +--> graph_store.json: document, chunk, and concept graph
 
-## What The System Does
+User query
+    |
+    v
+Query routing
+    |
+    +--> Keyword + semantic retrieval
+    +--> Books.txt filtered retrieval
+    +--> GraphRAG + semantic retrieval
+    +--> Web search
+    +--> Agentic multi-step retrieval
+    |
+    v
+Filtered context
+    |
+    v
+OpenAI-compatible LLM endpoint
+    |
+    v
+Answer, citations, TTFT, and total response time
+```
 
-- Reads documents from the `Documents/` folder
-- Splits plain text and PDF content into chunks
-- Uses structured chunking for `Books.txt`
-- Creates embeddings for indexed chunks
-- Stores chunks and metadata in a local Chroma database
-- Retrieves relevant context using keyword search first, then semantic search as fallback
-- Uses source-aware retrieval for book-only and mixed book/document questions
-- Uses a lightweight concept graph for research and relationship-oriented questions
-- Retrieves web results when the user explicitly requests current or online information
-- Filters and deduplicates retrieved context before sending it to the model
-- Measures time to first token and full response time
+## Retrieval Modes
 
-## Implementation Details
+### Hybrid RAG
 
-### Indexing
+`backend/Retrieval.py` first attempts whole-word keyword retrieval. It ranks chunks by keyword overlap. If that does not provide context, it uses semantic search through ChromaDB, filters weak distances, removes duplicate chunks, and returns the strongest passages.
 
-The indexing pipeline is implemented in [`backend/indexing.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/indexing.py).
+### Book Retrieval
 
-It works like this:
+Queries that directly request books are filtered to `Books.txt`. This prevents a technically similar PDF from replacing book recommendations.
 
-1. Iterate through files in `Documents/`
-2. Read `.pdf` and `.txt` files
-3. Use fixed-size chunking for general plain text
-4. Use structured record-based chunking for `Books.txt`
-5. Generate embeddings for every chunk
-6. Store the chunk text, embedding, and metadata in Chroma
+Mixed questions, such as:
 
-For `Books.txt`, the code preserves fields such as:
+```text
+Tell me about LLMs and suggest books related to LLMs.
+```
 
-- title
-- author
-- year
-- chunk mode
-
-This avoids splitting book records in the middle of structured fields.
-
-### Retrieval
-
-The retrieval pipeline is implemented in [`backend/Retrieval.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/Retrieval.py).
-
-It uses two stages:
-
-1. Keyword search
-   - tokenizes the query
-   - scans stored chunks for exact whole-word matches
-   - returns matching chunks first
-
-2. Semantic search fallback
-   - creates an embedding for the query
-   - searches Chroma for similar chunks
-   - filters weak matches using a distance threshold
-   - removes duplicate chunks
-   - keeps only the strongest context passages
-
-This hybrid retrieval approach helps when:
-
-- the query contains a book title or author name
-- the user wants exact terminology
-- the semantic search alone returns too much irrelevant context
+retrieve general explanatory context and book context separately.
 
 ### GraphRAG
 
-The lightweight GraphRAG prototype is implemented in [`backend/GraphRAG.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/GraphRAG.py).
-
-During indexing, it creates a local graph containing:
+`backend/GraphRAG.py` builds a local concept graph during indexing. The current graph contains:
 
 - document nodes
 - chunk nodes
-- recognized concept nodes such as LLM, Transformer, LoRA, RAG, RLHF, reasoning, and hallucination
+- controlled-vocabulary concept nodes
 - `part_of` edges from chunks to documents
 - `mentions` edges from chunks to concepts
 
-The graph is saved as `graph_store.json`. For research or relationship questions, the application finds chunks connected to the concepts in the query and combines them with semantic retrieval.
+Recognized concepts include LLMs, Transformers, LoRA, RAG, RLHF, reasoning, fine-tuning, scaling, and hallucination. Graph retrieval finds chunks connected to concepts in the query and combines them with semantic retrieval.
 
-Example:
-
-```text
-Tell me how LLMs improved from research articles.
-```
-
-This retrieves concept-linked chunks and supporting passages from the indexed research documents.
-
-This is a controlled-vocabulary concept graph, not a full automatic knowledge graph. It does not yet extract arbitrary paper-to-paper, author-to-paper, or model-to-dataset relationships.
+This is a lightweight concept graph, not a full automatically extracted knowledge graph. It does not yet infer arbitrary author, paper, model, dataset, or paper-to-paper relationships.
 
 ### Web Search
 
-Web retrieval is implemented in [`backend/Retrieval.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/Retrieval.py) and called by [`backend/messages.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/messages.py).
-
-Prompts containing explicit web intent, such as `search`, `latest`, `news`, `internet`, or `browse`, are sent to DuckDuckGo retrieval. Search results are formatted with a title, URL, and snippet before being added to the LLM context.
+Explicit prompts containing terms such as `search`, `latest`, `news`, `internet`, or `browse` use DuckDuckGo retrieval. Results are added as title, URL, and snippet context.
 
 Example:
 
@@ -118,78 +94,131 @@ Example:
 Search the web about Harness Engineering.
 ```
 
-Web search is separate from local document retrieval. It is useful when the required information is not in `Documents/` or may have changed recently.
+Web search is separate from local retrieval and depends on network access and successful result parsing.
 
-### Prompting
+## Agentic RAG
 
-The chat orchestration is implemented in [`backend/messages.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/messages.py).
+Complex prompts are handled by `backend/AgenticRAG.py`. The current controller is deterministic and bounded rather than an LLM-based planner.
 
-It:
+For a query such as:
 
-- appends the user message to the conversation
-- retrieves optimized context when needed
-- skips retrieval for simple greeting-like prompts
-- sends the final prompt to the configured OpenAI-compatible endpoint
-- records:
-  - time to first token
-  - full response time
+```text
+Compare how LoRA, RLHF, and DeepSeek-R1 improved LLMs.
+Use research papers and verify any missing information from the web.
+```
 
-### Serving The UI
+the controller:
 
-The local server is implemented in [`backend/server.py`](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/backend/server.py).
+1. Retrieves graph-linked local context.
+2. Detects named topics.
+3. Searches each topic independently.
+4. Retrieves `Books.txt` if books are requested.
+5. Checks whether requested topics are missing.
+6. Searches the web when verification is requested or local context is empty.
+7. Combines the evidence and stops after a bounded number of steps.
 
-It:
+Topic-specific retrieval prevents one high-scoring document from dominating a multi-topic answer. Each tool call records its name, duration, returned sources, and whether it produced context.
 
-- serves the frontend files
-- exposes a `POST /chat` endpoint
-- returns the assistant reply plus timing metadata
+## Evaluation
 
-### Frontend
+Evaluation code is separate from production retrieval:
 
-The browser UI lives in `frontend/`.
+- `evaluation/evaluation.py` contains the metric functions.
+- `evaluation/questions.json` contains labeled questions.
+- `evaluation/run_evaluation.py` runs the cases.
+- `evaluation/latest_report.json` stores the latest report.
 
-It provides:
+The evaluation cases identify the intended `retrieval_type`, expected sources, concepts, topics, tools, and claims.
 
-- a simple chat box
-- a response area
-- display of the reply
-- display of TTFT and full response timing
+The implemented metrics are:
+
+- Retrieval precision, recall, F1, hit rate, and source coverage.
+- Concept recall and graph-path accuracy.
+- Tool-selection accuracy, step efficiency, and planning success.
+- Answer relevance, completeness, faithfulness, citation correctness, and citation coverage.
+- Planning, retrieval, web-search, TTFT, and full-response latency metrics.
+
+Agentic RAG exposes the following telemetry through the chat response:
+
+- `agent_trace`
+- `agent_tool_calls`
+- `agent_latencies_ms`
+- retrieved sources
+- missing topics
+- useful steps
+- TTFT
+- full response time
+
+Run the evaluator from the project root:
+
+```powershell
+python evaluation/run_evaluation.py
+```
+
+The report is written to:
+
+```text
+evaluation/latest_report.json
+```
+
+The evaluator now generates one isolated LLM answer for each question using the retrieved context, then evaluates that answer. The flow is:
+
+```text
+Question
+  -> Agentic RAG retrieval
+  -> isolated LLM answer generation
+  -> answer and citation evaluation
+  -> latest_report.json
+```
+
+Answer metrics check whether expected topics are addressed, expected claims are supported by the retrieved context, and expected sources are cited. Matching normalizes punctuation and hyphenation, so `fine-tuning` and `fine tuning` are treated equivalently.
+
+Answer-quality metrics may still be `0.0` if answer generation fails or no answer is supplied. The current checks are deterministic text-based checks; a separate LLM judge for deeper semantic faithfulness and answer quality is not implemented yet.
 
 ## Project Structure
 
-- `backend/indexing.py` - builds the vector index
-- `backend/server.py` - local HTTP server and chat endpoint
-- `backend/messages.py` - chat orchestration and timing
-- `backend/Retrieval.py` - keyword + semantic retrieval
-- `backend/GraphRAG.py` - concept graph construction and graph retrieval
-- `backend/Chunking.py` - plain-text chunking, PDF extraction, structured book chunking
-- `backend/Embedding.py` - embedding generation
-- `backend/Chromadb.py` - Chroma storage helpers
-- `frontend/` - browser UI
-- `Documents/` - source files to index
-- `chroma_db/` - local persistent vector store
-- `graph_store.json` - local persistent concept graph
+```text
+KnowledgeKit/
+├── backend/
+│   ├── AgenticRAG.py       # bounded multi-step retrieval controller
+│   ├── Chunking.py         # PDF extraction and text chunking
+│   ├── Chromadb.py         # ChromaDB storage
+│   ├── Embedding.py        # embedding generation
+│   ├── GraphRAG.py         # concept graph construction and retrieval
+│   ├── Retrieval.py        # keyword, semantic, and web retrieval
+│   ├── indexing.py         # document indexing and graph rebuild
+│   ├── messages.py         # query routing and LLM orchestration
+│   └── server.py            # local HTTP server
+├── Documents/              # local PDF and TXT sources
+├── evaluation/
+│   ├── evaluation.py       # evaluation metrics
+│   ├── questions.json      # labeled evaluation cases
+│   ├── run_evaluation.py   # evaluation runner
+│   └── latest_report.json  # latest generated report
+├── frontend/               # browser client
+├── chroma_db/              # local ChromaDB data
+├── graph_store.json        # local concept graph
+├── requirements.txt
+└── .env                    # local configuration, ignored by Git
+```
 
 ## Requirements
 
-The code uses:
+- Python 3.10 or newer.
+- Dependencies listed in `requirements.txt`.
+- An embedding service configured by the project.
+- An OpenAI-compatible chat endpoint configured in `.env`.
+- Network access for web-search queries.
 
-- Python 3.10+
-- `chromadb`
-- `ollama`
-- `openai`
-- `pdfplumber`
-- `python-dotenv`
+Install dependencies:
 
-Install dependencies with:
-
-```bash
+```powershell
 pip install -r requirements.txt
 ```
 
-## Environment Variables
+## Configuration
 
-Create a `.env` file in the project root with:
+Create `.env` in the project root:
 
 ```env
 Global_API_MODEL=your-model-name
@@ -197,58 +226,78 @@ Global_API_URL=https://your-openai-compatible-endpoint/v1
 Global_API_KEY=your-api-key
 ```
 
-## How To Run
+`.env` is ignored by Git and must not be committed.
 
-### 1. Install dependencies
+## Running The Application
 
-```bash
-pip install -r requirements.txt
-```
+### 1. Add documents
 
-### 2. Add documents
+Place `.pdf` and `.txt` files in `Documents/`. The current collection includes LLM guides, research papers, and `Books.txt`.
 
-Put `.pdf` or `.txt` files into the `Documents/` folder.
+### 2. Build the indexes
 
-### 3. Build the index
+Run from the project root:
 
-```bash
+```powershell
 python backend/indexing.py
 ```
 
-This creates or updates the local Chroma index in `chroma_db/` and rebuilds `graph_store.json`.
+This extracts PDF text when needed, creates embeddings, stores chunks in ChromaDB, and rebuilds `graph_store.json`.
 
-### 4. Start the server
+### 3. Start the server
 
-```bash
+```powershell
 python backend/server.py
 ```
 
-Then open:
+Open:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-## Notes
+### 4. Run evaluation
 
-- `.env` is ignored by Git so secrets stay local.
-- Re-running indexing without clearing the database can add duplicate chunks, because Chroma stores new IDs each time.
-- If you update documents, chunking rules, or the concept vocabulary, rerun indexing so both the structured chunks and graph are rebuilt.
-- Graph lookup is lightweight because it uses a local JSON graph. Overall response time can still be dominated by embeddings, web requests, and LLM generation.
+```powershell
+python evaluation/run_evaluation.py
+```
 
-## Example Use
+## Example Questions
 
-Try questions like:
+```text
+What is LoRA?
+```
 
-- "What does the book say about AI containment?"
-- "Find books by Yuval Noah Harari"
-- "Summarize the main idea of The Coming Wave"
-- "What is the year of the latest book?"
-- "Tell me how LLMs improved from research articles."
-- "Search the web about Harness Engineering."
+```text
+Give me books about LLMs.
+```
 
-## Related Documents
+```text
+Tell me how LLMs improved from research articles.
+```
+
+```text
+Compare how LoRA, RLHF, and DeepSeek-R1 improved LLMs.
+Use research papers and verify any missing information from the web.
+```
+
+```text
+Search the web about Harness Engineering.
+```
+
+## Operational Notes
+
+- Re-index after adding documents or changing chunking or graph concepts.
+- The current Chroma storage creates new UUIDs when indexing, so repeated indexing can create duplicate chunks.
+- The graph is rebuilt from the current indexing input, but existing Chroma records are not automatically replaced.
+- Graph retrieval is local and lightweight; embeddings, web requests, and LLM generation usually dominate latency.
+- Web retrieval can return no context if the network request or HTML parsing fails.
+- The current concept graph is not a full GraphRAG knowledge graph.
+- Answer-quality evaluation requires a generated answer to be passed into the evaluation layer.
+
+## Documentation
 
 - [NaiveRAG.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/NaiveRAG.md)
 - [Adv+HybridRAG.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/Adv+HybridRAG.md)
 - [GraphRAG+Websearch.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/GraphRAG%2BWebsearch.md)
+- [AgenticRAG+Evaluation.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/AgenticRAG%2BEvaluation.md)

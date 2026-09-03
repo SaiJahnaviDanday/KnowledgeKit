@@ -1,0 +1,545 @@
+[
+  {
+    "id": "llm_research_comparison",
+    "retrieval_type": "agentic_multi_source",
+    "question": "Compare how LoRA, RLHF, and DeepSeek-R1 improved LLMs. Use research papers and verify any missing information from the web.",
+    "retrieval": {
+      "precision": 0.1667,
+      "recall": 0.5,
+      "f1": 0.25,
+      "hit_rate": 1.0,
+      "source_coverage": 0.5
+    },
+    "concepts": {
+      "concept_recall": 1.0,
+      "found_concepts": [
+        "lora",
+        "rlhf",
+        "deepseek-r1",
+        "llm"
+      ],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context",
+        "search_graph_context",
+        "search_web_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.5,
+      "citation_coverage": 0.5,
+      "answered_topics": [
+        "lora",
+        "rlhf",
+        "deepseek-r1"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 1284.7889000004216,
+      "ttft_ms": 34092.61229999902,
+      "total_ms": 43716.59709999949
+    },
+    "answer_text": "Based on the provided context, here is the comparison of how LoRA, RLHF, and DeepSeek-R1 improved Large Language Models (LLMs):\n\n**LoRA (Low-Rank Adaptation)**\nLoRA improves LLMs by enabling Parameter-Efficient Fine-Tuning (PEFT). Instead of updating all weights, it freezes the base model and trains small \"adapter\" matrices injected into layers. This results in approximately 99% fewer trainable parameters, making it cheap and swappable per task (Source: `llm-base-to-advanced-guide.pdf`). It is used to adapt models for consistent formats, specific tones, or narrow classification skills without the cost of full fine-tuning (Source: `llm-base-to-advanced-guide.pdf`).\n\n**RLHF (Reinforcement Learning from Human Feedback)**\nRLHF improves LLMs during the preference alignment stage of training. It involves humans ranking model outputs to train a reward model, which is then used to optimize the LLM (typically using PPO). This process aligns the model's tone, helpfulness, and safety with human preferences (Source: `llm-base-to-advanced-guide.pdf`). Unlike pretraining, which focuses on next-token prediction, RLHF ensures the model behaves like an assistant (Source: `llm-base-to-advanced-guide.pdf`).\n\n**DeepSeek-R1**\nDeepSeek-R1 improves LLMs by incentivizing reasoning capabilities through pure reinforcement learning (RL), obviating the need for human-labeled reasoning trajectories (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`). Key improvements include:\n*   **Reasoning Emergence:** The RL framework facilitates the emergent development of advanced reasoning patterns such as self-reflection, verification, and dynamic strategy adaptation (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`).\n*   **Performance:** It achieves superior performance on verifiable tasks like mathematics, coding competitions, and STEM fields, surpassing counterparts trained through conventional supervised learning on human demonstrations (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`). Benchmark performance is comparable to OpenAI-o1-1217 on reasoning tasks (Source: `Web Source: DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via ...`).\n*   **Methodology:** It uses Group Relative Policy Optimization (GRPO) as its RL framework (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`). While DeepSeek-R1-Zero used pure RL, the final DeepSeek-R1 inherits these reasoning capabilities while aligning model behaviour with human preferences through further non-reasoning data (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`).\n\n**Comparison Summary**\n*   **Focus:** LoRA focuses on efficient adaptation and cost reduction for specific tasks (Source: `llm-base-to-advanced-guide.pdf`). RLHF focuses on alignment, safety, and helpfulness via human feedback (Source: `llm-base-to-advanced-guide.pdf`). DeepSeek-R1 focuses on enhancing general reasoning capabilities via pure RL without relying on human-labeled reasoning data (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`).\n*   **Human Involvement:** RLHF relies heavily on humans ranking outputs to train a reward model (Source: `llm-base-to-advanced-guide.pdf`). DeepSeek-R1 reduces human involvement for reasoning tasks by using pure RL, though it still uses non-reasoning data for alignment (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`). LoRA relies on curated data for fine-tuning but reduces the computational burden (Source: `llm-base-to-advanced-guide.pdf`).\n*   **Algorithms:** RLHF typically uses PPO (Source: `llm-base-to-advanced-guide.pdf`), whereas DeepSeek-R1 uses GRPO (Source: `DeepSeek-R1_incentivizes_reasoning_LLMs.pdf`). LoRA modifies the architecture via adapter matrices rather than a specific optimization algorithm for alignment (Source: `llm-base-to-advanced-guide.pdf`)."
+  },
+  {
+    "id": "book_recommendation",
+    "retrieval_type": "book_filtered",
+    "question": "Give me books about LLMs.",
+    "retrieval": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "hit_rate": 1.0,
+      "source_coverage": 1.0
+    },
+    "concepts": {
+      "concept_recall": 1.0,
+      "found_concepts": [
+        "llm"
+      ],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "books"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 633.7922000002436,
+      "ttft_ms": 22993.161399999735,
+      "total_ms": 26810.943799999222
+    },
+    "answer_text": "Based on the provided context, here are the books about LLMs:\n\n*   **The Hundred-Page Language Models Book**\n    *   **Author:** Andriy Burkov [Source: Books.txt | Chunk: 7]\n    *   **Year:** 2025 [Source: Books.txt | Chunk: 7]\n    *   **Summary:** A concise introduction to language models focusing on foundational understanding, covering basics like vectors and matrices before diving into Transformer architecture [Source: Books.txt | Chunk: 7].\n\n*   **Hands-On Large Language Models: Language Understanding and Generation**\n    *   **Author:** Jay Alammar & Maarten Grootendorst [Source: Books.txt | Chunk: 10]\n    *   **Year:** 2024 [Source: Books.txt | Chunk: 10]\n    *   **Summary:** A visually-rich introduction featuring nearly 300 illustrations, covering topics like semantic search, Transformer architecture, and fine-tuning [Source: Books.txt | Chunk: 10].\n\n*   **The LLM Engineering Handbook**\n    *   **Author:** Paul Iusztin & Maxime Labonne [Source: Books.txt | Chunk: 11]\n    *   **Year:** 2025 [Source: Books.txt | Chunk: 11]\n    *   **Summary:** A practical resource for building, fine-tuning, and deploying LLMs, covering the complete lifecycle of LLM-based products including RAG and MLOps [Source: Books.txt | Chunk: 11].\n\nAdditionally, there is a reference guide titled **LLMs: Base to Advanced \u2014 Complete Reference** available as a PDF, covering topics from foundations to the 2026 landscape [Source: llm-base-to-advanced-guide.pdf | Chunk: 0]."
+  },
+  {
+    "id": "exact_book_title_lookup",
+    "retrieval_type": "keyword",
+    "question": "Summarize The Coming Wave and identify its author.",
+    "retrieval": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "hit_rate": 1.0,
+      "source_coverage": 1.0
+    },
+    "concepts": {
+      "concept_recall": 0.0,
+      "found_concepts": [],
+      "missing_concepts": [
+        "llm"
+      ]
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "coming wave"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 34.53019999869866,
+      "ttft_ms": 29645.65269999912,
+      "total_ms": 32274.04049999859
+    },
+    "answer_text": "Based on the provided context, **The Coming Wave** is authored by **Mustafa Suleyman**, with one source also listing **Michael Bhaskar** as a co-author [Source: Books.txt | Chunk: 0] [Source: Books.txt | Chunk: 25]. Published in 2023, the book's core idea is \"containment,\" focusing on how to capture the enormous upside of AI and synthetic biology without losing control of it [Source: Books.txt | Chunk: 0]. Suleyman draws on his experience as a co-founder of DeepMind and Inflection AI to argue that humanity is entering an era where transformative technologies are becoming increasingly powerful, accessible, and autonomous [Source: Books.txt | Chunk: 0] [Source: Books.txt | Chunk: 25]. The text warns that existing institutions are ill-equipped to manage the unprecedented speed and scale of this change [Source: Books.txt | Chunk: 25]. To address this, the book proposes a framework for governance mechanisms to keep powerful technologies in check rather than relying on market forces or voluntary self-regulation [Source: Books.txt | Chunk: 25]. While the book is recommended by Bill Gates and Barack Obama, some reviews note it is better at diagnosing the threat than providing concrete fixes [Source: Books.txt | Chunk: 0]."
+  },
+  {
+    "id": "semantic_document_question",
+    "retrieval_type": "semantic",
+    "question": "What problem does LoRA solve during LLM fine-tuning?",
+    "retrieval": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "hit_rate": 0.0,
+      "source_coverage": 0.0
+    },
+    "concepts": {
+      "concept_recall": 0.6667,
+      "found_concepts": [
+        "lora",
+        "large language model"
+      ],
+      "missing_concepts": [
+        "fine tuning"
+      ]
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "lora",
+        "fine-tuning"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 56.81240000012622,
+      "ttft_ms": 13866.142200000468,
+      "total_ms": 14771.382300001278
+    },
+    "answer_text": "Based on `llm-base-to-advanced-guide.pdf | Chunk: 13`, LoRA (Low-Rank Adaptation) addresses the drawbacks associated with full fine-tuning, which is described as expensive, requiring lots of data and GPUs, and risking catastrophic forgetting. LoRA solves this by freezing the base model and training small \"adapter\" matrices injected into layers, resulting in ~99% fewer trainable params, making it cheap and swappable per task."
+  },
+  {
+    "id": "graph_relationship_question",
+    "retrieval_type": "graph",
+    "question": "How did reinforcement learning improve reasoning in LLMs?",
+    "retrieval": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "hit_rate": 1.0,
+      "source_coverage": 1.0
+    },
+    "concepts": {
+      "concept_recall": 1.0,
+      "found_concepts": [
+        "reinforcement learning",
+        "reasoning",
+        "llm"
+      ],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context",
+        "search_graph_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "reinforcement learning",
+        "reasoning"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 40.95020000022487,
+      "ttft_ms": 18117.983100000856,
+      "total_ms": 21491.547800000262
+    },
+    "answer_text": "Based on the provided context, reinforcement learning improved reasoning in LLMs through the following mechanisms and outcomes:\n\n*   **Incentivizing Reasoning without Human Labels:** The reasoning abilities of LLMs were incentivized through pure reinforcement learning (RL), which obviates the need for human-labelled reasoning trajectories (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Emergent Reasoning Patterns:** The proposed RL framework facilitated the emergent development of advanced reasoning patterns, such as self-reflection, verification, and dynamic strategy adaptation (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Behavioral Changes:** Through this process, the model naturally developed diverse and sophisticated reasoning behaviours, exhibiting a tendency to generate longer responses that incorporate verification, reflection, and the exploration of alternative approaches within each response (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Learning Strategy:** Although the developers did not explicitly teach the model how to reason, it successfully learned improved reasoning strategies through RL (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Performance Improvements:** Consequently, the trained model achieves superior performance on verifiable tasks such as mathematics, coding competitions, and STEM fields, surpassing counterparts trained through conventional supervised learning on human demonstrations (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Framework Used:** The study utilized Group Relative Policy Optimization (GRPO) as the RL framework to explore the potential of LLMs for developing reasoning abilities through self-evolution with minimal reliance on human labelling efforts (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf)."
+  },
+  {
+    "id": "mixed_books_and_document",
+    "retrieval_type": "mixed_source",
+    "question": "Explain LLM fine-tuning and suggest books for learning it.",
+    "retrieval": {
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "hit_rate": 1.0,
+      "source_coverage": 0.5
+    },
+    "concepts": {
+      "concept_recall": 0.6667,
+      "found_concepts": [
+        "lora",
+        "large language model"
+      ],
+      "missing_concepts": [
+        "fine tuning"
+      ]
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "fine-tuning",
+        "books"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 77.66929999888816,
+      "ttft_ms": 31015.693600000304,
+      "total_ms": 33431.21229999997
+    },
+    "answer_text": "The provided context does not explain what LLM fine-tuning is, so I cannot provide an explanation based on the text. However, the context suggests the following books for learning about fine-tuning:\n\n*   **The LLM Engineering Handbook** by Paul Iusztin & Maxime Labonne (2025): This book is described as a practical resource for building, fine-tuning, and deploying LLMs efficiently. It provides a deep dive into data engineering and supervised fine-tuning [Source: Books.txt | Chunk: 11].\n*   **Hands-On Large Language Models: Language Understanding and Generation** by Jay Alammar & Maarten Grootendorst (2024): This book covers optimizing LLMs through fine-tuning and contrastive fine-tuning [Source: Books.txt | Chunk: 10].\n\nAdditionally, the context lists a guide titled **LLMs: Base to Advanced \u2014 Complete Reference**, which includes sections on the adaptation spectrum (Prompting vs RAG vs Fine-tuning) and fine-tuning methods such as LoRA, QLoRA, and PEFT [Source: llm-base-to-advanced-guide.pdf | Chunk: 0]."
+  },
+  {
+    "id": "web_search_request",
+    "retrieval_type": "web",
+    "question": "Search the web for the latest developments in LLM reasoning.",
+    "retrieval": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "hit_rate": 0.0,
+      "source_coverage": 0.0
+    },
+    "concepts": {
+      "concept_recall": 1.0,
+      "found_concepts": [
+        "reasoning",
+        "llm"
+      ],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 0.0,
+      "step_efficiency": 1.0,
+      "planning_success": 0.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 0.0,
+      "completeness": 0.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": []
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 38.79220000089845,
+      "ttft_ms": 22153.566400000273,
+      "total_ms": 23697.184799999377
+    },
+    "answer_text": "Based on the provided context, recent advances indicate that LLMs can exhibit emergent reasoning abilities, such as mathematical problem-solving and logical deduction, when scaled to a sufficient size [Source: DeepSeek-R1_incentivizes_reasoning_LLMs.txt]. A specific development is the DeepSeek-R1-Zero model, which naturally developed diverse and sophisticated reasoning behaviours without explicit instruction on how to reason [Source: DeepSeek-R1_incentivizes_reasoning_LLMs.txt]. When solving reasoning problems, this model tends to generate longer responses that incorporate verification, reflection, and the exploration of alternative approaches [Source: DeepSeek-R1_incentivizes_reasoning_LLMs.txt]. Furthermore, current LLM training structures include reasoning as a stage following pretraining and alignment [Source: llm-base-to-advanced-guide.pdf]."
+  },
+  {
+    "id": "local_then_web_verification",
+    "retrieval_type": "agentic_verification",
+    "question": "Compare LoRA and DeepSeek-R1 using research papers and verify missing information from the web.",
+    "retrieval": {
+      "precision": 0.2,
+      "recall": 0.5,
+      "f1": 0.2857,
+      "hit_rate": 1.0,
+      "source_coverage": 0.5
+    },
+    "concepts": {
+      "concept_recall": 1.0,
+      "found_concepts": [
+        "lora",
+        "deepseek-r1",
+        "large language model"
+      ],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context",
+        "search_graph_context",
+        "search_web_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "lora",
+        "deepseek-r1"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 968.5372000003554,
+      "ttft_ms": 29093.41239999958,
+      "total_ms": 35454.76849999977
+    },
+    "answer_text": "Based on the provided context, LoRA and DeepSeek-R1 represent different categories within the LLM landscape (a fine-tuning method versus a specific model), though they can be used in conjunction.\n\n**LoRA (Low-Rank Adaptation)**\n*   **Definition:** LoRA is a Parameter-Efficient Fine-Tuning (PEFT) method where the base model weights are frozen, and small \"adapter\" matrices are trained and injected into layers (llm-base-to-advanced-guide.pdf).\n*   **Efficiency:** It involves approximately 99% fewer trainable parameters compared to full fine-tuning, making it cheap and swappable per task (llm-base-to-advanced-guide.pdf).\n*   **Use Cases:** It is used for consistent format/structure, specific tone/voice, narrow classification/extraction skills, or distilling a big model's behavior into a small one (llm-base-to-advanced-guide.pdf).\n*   **Limitations:** It is not recommended for adding facts (where RAG is preferred) or when data is scarce (llm-base-to-advanced-guide.pdf).\n\n**DeepSeek-R1**\n*   **Definition:** DeepSeek-R1 is a model designed to incentivize reasoning abilities in LLMs through pure reinforcement learning (RL), removing the need for human-labelled reasoning trajectories (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Capabilities:** The model exhibits emergent reasoning behaviors such as self-reflection, verification, and exploration of alternative approaches (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Base Architecture:** DeepSeek-R1 and DeepSeek-R1-Zero are trained on top of DeepSeek-V3-Base (Web Source: DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via ...).\n*   **Distillation:** Reasoning data generated by DeepSeek-R1 has been used to fine-tune several dense models (Web Source: DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via ...).\n\n**Comparison and Intersection**\n*   **Category:** LoRA is a *technique* for adaptation (fine-tuning), whereas DeepSeek-R1 is a *model* focused on reasoning capabilities (llm-base-to-advanced-guide.pdf, DeepSeek-R1_incentivizes_reasoning_LLMs.pdf).\n*   **Combined Usage:** LoRA can be applied to DeepSeek-R1 variants. For example, LoRA fine-tuning was performed on \"DeepSeek R1 Distill 8B\" using a Turkish dataset (Web Source: Fine Tuning DeepSeek and Llama Large Language Models with LoRA).\n*   **Training Approach:** LoRA optimizes adapter matrices while freezing base weights (llm-base-to-advanced-guide.pdf), while DeepSeek-R1 utilizes pure reinforcement learning to develop reasoning patterns without explicit teaching (DeepSeek-R1_incentivizes_reasoning_LLMs.pdf)."
+  },
+  {
+    "id": "no_relevant_context",
+    "retrieval_type": "no_context",
+    "question": "What is the recipe for a fictional mineral called zorbium?",
+    "retrieval": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "hit_rate": 0.0,
+      "source_coverage": 0.0
+    },
+    "concepts": {
+      "concept_recall": 0.0,
+      "found_concepts": [],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 0.0,
+      "completeness": 0.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": []
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 39.131699999416014,
+      "ttft_ms": 8195.298000000548,
+      "total_ms": 8295.257400000992
+    },
+    "answer_text": "I don't know."
+  },
+  {
+    "id": "greeting_no_retrieval",
+    "retrieval_type": "skip",
+    "question": "Hello",
+    "retrieval": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "hit_rate": 0.0,
+      "source_coverage": 0.0
+    },
+    "concepts": {
+      "concept_recall": 0.0,
+      "found_concepts": [],
+      "missing_concepts": []
+    },
+    "agent": {
+      "tool_selection_accuracy": 0.0,
+      "step_efficiency": 1.0,
+      "planning_success": 0.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 0.0,
+      "completeness": 0.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": []
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 71.56899999972666,
+      "ttft_ms": 26982.974900000045,
+      "total_ms": 27097.595100000035
+    },
+    "answer_text": "I don't know."
+  },
+  {
+    "id": "ambiguous_llm_query",
+    "retrieval_type": "semantic",
+    "question": "Tell me something about LLMs.",
+    "retrieval": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6667,
+      "hit_rate": 1.0,
+      "source_coverage": 1.0
+    },
+    "concepts": {
+      "concept_recall": 0.0,
+      "found_concepts": [],
+      "missing_concepts": [
+        "large language model"
+      ]
+    },
+    "agent": {
+      "tool_selection_accuracy": 1.0,
+      "step_efficiency": 1.0,
+      "planning_success": 1.0,
+      "selected_tools": [
+        "search_context"
+      ]
+    },
+    "answer": {
+      "answer_relevance": 1.0,
+      "completeness": 1.0,
+      "faithfulness": 0.0,
+      "citation_correctness": 0.0,
+      "citation_coverage": 0.0,
+      "answered_topics": [
+        "llm"
+      ]
+    },
+    "latency": {
+      "planning_ms": 0.0,
+      "graph_retrieval_ms": 0.0,
+      "semantic_retrieval_ms": 0.0,
+      "keyword_retrieval_ms": 0.0,
+      "web_search_ms": 0.0,
+      "retrieval_ms": 33.98589999960677,
+      "ttft_ms": 16349.60989999854,
+      "total_ms": 18812.170100000003
+    },
+    "answer_text": "Based on the provided context, here is information regarding LLMs:\n\n**Engineering and Lifecycle**\nAccording to **Books.txt**, the book \"The LLM Engineering Handbook\" by Paul Iusztin & Maxime Labonne covers the complete lifecycle of LLM-based products. It includes topics such as prompt engineering, Retrieval Augmented Generation (RAG), function calling, model evaluation, data engineering, supervised fine-tuning, and deploying LLMs with MLOps. The book also provides a framework for building production-grade applications, such as an \"LLM twin\" that writes in a personal style using digital data.\n\n**Evaluation**\nAccording to **llm-base-to-advanced-guide.pdf**, evaluation methods include \"LLM-as-judge,\" which is scalable but biased regarding position and verbosity, and human evaluation, which is considered the gold standard for edge cases and calibration.\n\n**Production and Optimization**\n**llm-base-to-advanced-guide.pdf** states that latency and cost drivers for LLMs include tokens in (context), tokens out, model size, number of LLM calls, and retrieval time. To manage these, optimization levers include caching (exact and semantic), model routing (using smaller models for easy tasks), and context compression."
+  }
+]

@@ -6,6 +6,7 @@ import time
 from dotenv import load_dotenv
 from Retrieval import search_context, search_web_context
 from GraphRAG import search_graph_context
+from AgenticRAG import run_agentic_retrieval
 
 # Load .env file
 load_dotenv()
@@ -137,22 +138,42 @@ def should_use_graph_search(user_prompt: str) -> bool:
     )
 
 
+def should_use_agentic_rag(user_prompt: str) -> bool:
+    normalized = user_prompt.strip().lower()
+    complex_signals = (
+        "compare",
+        "verify",
+        "missing information",
+        "use research papers",
+        "multiple sources",
+        "step by step",
+    )
+    return sum(signal in normalized for signal in complex_signals) >= 2
+
+
 async def chat(user_prompt: str, stream: bool = True):
     messages.append({"role": "user", "content": user_prompt})
     print(f"User prompt: {user_prompt}")
     request_messages = list(messages)
     request_started_at = time.perf_counter()
+    agent_result = None
 
     if should_skip_retrieval(user_prompt):
         print("Skipping retrieval for greeting-like prompt.")
     else:
         context = ""
-        if should_use_web_search(user_prompt):
+        if should_use_agentic_rag(user_prompt):
+            agent_result = run_agentic_retrieval(user_prompt, max_steps=3)
+            context = agent_result["context"]
+            for trace_entry in agent_result["trace"]:
+                print(trace_entry)
+            print(f"Agentic retrieval context:\n{context}\n")
+        elif should_use_web_search(user_prompt):
             context = search_web_context(user_prompt, max_results=3)
             print(f"Web context:\n{context}\n")
             if not context:
                 print("Web search returned no context.")
-        if should_use_graph_search(user_prompt):
+        elif should_use_graph_search(user_prompt):
             graph_context = search_graph_context(user_prompt, max_chunks=5)
             semantic_context = search_context(
                 user_prompt,
@@ -242,6 +263,9 @@ async def chat(user_prompt: str, stream: bool = True):
         "reply": full_response,
         "ttft_ms": ttft_ms,
         "total_ms": total_ms,
+        "agent_trace": agent_result["trace"] if agent_result else [],
+        "agent_tool_calls": agent_result["tool_calls"] if agent_result else [],
+        "agent_latencies_ms": agent_result["latencies_ms"] if agent_result else {},
     }
     
 async def main():
