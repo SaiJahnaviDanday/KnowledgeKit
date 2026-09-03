@@ -297,7 +297,7 @@ Search the web about Harness Engineering.
 
 ## Documentation
 
-- [NaiveRAG.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/NaiveRAG.md)
-- [Adv+HybridRAG.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/Adv+HybridRAG.md)
-- [GraphRAG+Websearch.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/GraphRAG%2BWebsearch.md)
-- [AgenticRAG+Evaluation.md](/C:/Users/sai%20jahnavi/Desktop/Project/KnowledgeKit/AgenticRAG%2BEvaluation.md)
+- [NaiveRAG.md](./NaiveRAG.md)
+- [Adv+HybridRAG.md](./Adv%2BHybridRAG.md)
+- [GraphRAG+Websearch.md](./GraphRAG%2BWebsearch.md)
+- [AgenticRAG+Evaluation.md](./AgenticRAG%2BEvaluation.md)
