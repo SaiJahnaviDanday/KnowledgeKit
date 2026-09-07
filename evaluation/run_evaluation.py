@@ -79,7 +79,7 @@ async def main():
 
     for case in cases:
         print(f"Evaluating {case['id']}...")
-        result = run_agentic_retrieval(case["question"], max_steps=3)
+        result = await run_agentic_retrieval(case["question"], max_steps=4)
         answer_result = await generate_answer(
             case["question"], result.get("context", "")
         )

@@ -98,7 +98,7 @@ Web search is separate from local retrieval and depends on network access and su
 
 ## Agentic RAG
 
-Complex prompts are handled by `backend/AgenticRAG.py`. The current controller is deterministic and bounded rather than an LLM-based planner.
+All non-greeting requests are handled by `backend/AgenticRAG.py` through an LLM planner with bounded execution. The planner chooses safe retrieval tools, observes their results, and decides whether to continue or finish.
 
 For a query such as:
 
@@ -107,17 +107,16 @@ Compare how LoRA, RLHF, and DeepSeek-R1 improved LLMs.
 Use research papers and verify any missing information from the web.
 ```
 
-the controller:
+the autonomous agent:
 
-1. Retrieves graph-linked local context.
-2. Detects named topics.
-3. Searches each topic independently.
-4. Retrieves `Books.txt` if books are requested.
-5. Checks whether requested topics are missing.
-6. Searches the web when verification is requested or local context is empty.
-7. Combines the evidence and stops after a bounded number of steps.
+1. Sends the query and current evidence state to the LLM planner.
+2. Chooses `search_local`, `search_books`, `search_graph`, `search_web`, or `finish`.
+3. Executes the selected deterministic retriever.
+4. Records returned sources, context availability, errors, and duration.
+5. Re-plans from the observed evidence.
+6. Stops at `finish`, after duplicate-tool prevention, or after four tool decisions.
 
-Topic-specific retrieval prevents one high-scoring document from dominating a multi-topic answer. Each tool call records its name, duration, returned sources, and whether it produced context.
+This makes routing autonomous rather than a hard-coded chain of keyword conditions. The tool allowlist, step limit, and fallback behavior prevent unrestricted actions and infinite retrieval loops.
 
 ## Evaluation
 
@@ -143,8 +142,9 @@ Agentic RAG exposes the following telemetry through the chat response:
 - `agent_trace`
 - `agent_tool_calls`
 - `agent_latencies_ms`
+- `planner_type`
+- `stop_reason`
 - retrieved sources
-- missing topics
 - useful steps
 - TTFT
 - full response time
@@ -165,7 +165,7 @@ The evaluator now generates one isolated LLM answer for each question using the 
 
 ```text
 Question
-  -> Agentic RAG retrieval
+  -> LLM-planned autonomous retrieval
   -> isolated LLM answer generation
   -> answer and citation evaluation
   -> latest_report.json

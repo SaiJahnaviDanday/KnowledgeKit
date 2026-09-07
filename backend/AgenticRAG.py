@@ -1,207 +1,158 @@
+"""Bounded autonomous retrieval agent."""
+
+import json
+import os
 import re
 import time
+
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
 
 from GraphRAG import search_graph_context
 from Retrieval import search_context, search_web_context
 
-
-def _run_tool(tool_name, action, tool_calls, latencies_ms):
-    started_at = time.perf_counter()
-    context = action()
-    elapsed_ms = (time.perf_counter() - started_at) * 1000
-    latencies_ms[tool_name] = latencies_ms.get(tool_name, 0.0) + elapsed_ms
-    sources = re.findall(
-        r"(?:Graph Source|Web Source|Source):\s*([^|\]\n]+)",
-        context or "",
-        flags=re.IGNORECASE,
-    )
-    tool_calls.append(
-        {
-            "tool": tool_name,
-            "duration_ms": round(elapsed_ms, 2),
-            "sources": sorted(set(source.strip() for source in sources)),
-            "has_context": bool(context),
-        }
-    )
-    return context
+load_dotenv()
+_model = os.getenv("Global_API_MODEL")
+_client = AsyncOpenAI(base_url=os.getenv("Global_API_URL"), api_key=os.getenv("Global_API_KEY"))
+_TOOL_NAMES = {"search_local", "search_books", "search_graph", "search_web", "finish"}
 
 
-def _normalized(text):
-    return " ".join(text.lower().split())
+def _extract_sources(context):
+    return sorted(set(source.strip() for source in re.findall(
+        r"(?:Graph Source|Web Source|Source):\s*([^|\]\n]+)", context or "", flags=re.IGNORECASE
+    )))
 
 
-def _verification_requested(query):
-    normalized = _normalized(query)
-    return any(
-        signal in normalized
-        for signal in (
-            "verify",
-            "verification",
-            "check the web",
-            "from the web",
-            "use research papers and verify",
-        )
-    )
+def _parse_json(content):
+    content = re.sub(r"^```(?:json)?\s*|\s*```$", "", (content or "").strip(), flags=re.IGNORECASE)
+    try:
+        value = json.loads(content)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", content, flags=re.DOTALL)
+        if not match:
+            return {}
+        try:
+            value = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            return {}
+    return value if isinstance(value, dict) else {}
 
 
-def _book_requested(query):
-    return bool(re.search(r"\bbooks?\b", _normalized(query)))
-
-
-def _graph_requested(query):
-    normalized = _normalized(query)
-    return any(
-        signal in normalized
-        for signal in (
-            "compare",
-            "how did",
-            "influenced",
-            "improved",
-            "evolved",
-            "relationship",
-            "connected",
-        )
-    )
-
-
-def _requested_topics(query):
-    normalized = _normalized(query)
-    topic_aliases = {
-        "LoRA": ("lora", "low-rank adaptation"),
-        "RLHF": ("rlhf", "reinforcement learning from human feedback"),
-        "DeepSeek-R1": ("deepseek-r1", "deepseek r1"),
-        "Transformer": ("transformer", "transformers"),
-    }
-    return [
-        topic
-        for topic, aliases in topic_aliases.items()
-        if any(alias in normalized for alias in aliases)
-    ]
-
-
-def _missing_topics(query, context):
-    normalized_query = _normalized(query)
-    normalized_context = _normalized(context)
-    candidates = re.findall(
-        r"\b(?:lora|rlhf|deepseek[- ]?r1|transformer|reasoning|llm)s?\b",
-        normalized_query,
-    )
-    return sorted({topic for topic in candidates if topic not in normalized_context})
-
-
-def run_agentic_retrieval(query, max_steps=3):
-    """Plan, execute, and evaluate bounded retrieval actions for one query."""
-    trace = []
-    contexts = []
-    tool_calls = []
-    latencies_ms = {}
-    retrieval_started_at = time.perf_counter()
-
-    trace.append("Agent step 1: retrieve local evidence.")
-    if _graph_requested(query):
-        graph_context = _run_tool(
-            "search_graph_context",
-            lambda: search_graph_context(query, max_chunks=5),
-            tool_calls,
-            latencies_ms,
-        )
-        if graph_context:
-            contexts.append(graph_context)
-            trace.append("Graph retrieval returned concept-linked chunks.")
-
-    topics = _requested_topics(query)
-    if topics:
-        for topic in topics:
-            topic_context = _run_tool(
-                "search_context",
-                lambda topic=topic: search_context(
-                    topic,
-                    n_results=5,
-                    max_distance=1.2,
-                    max_chunks=2,
-                    keyword_first=True,
-                ),
-                tool_calls,
-                latencies_ms,
-            )
-            if topic_context:
-                contexts.append(topic_context)
-                trace.append(f"Targeted retrieval returned evidence for {topic}.")
+def _fallback_action(query, attempted_tools):
+    normalized = query.lower()
+    if any(signal in normalized for signal in ("search the web", "search online", "latest", "news", "browse")):
+        preferred = "search_web"
+    elif "book" in normalized:
+        preferred = "search_books"
+    elif any(signal in normalized for signal in ("compare", "relationship", "influenced", "evolved", "how did")):
+        preferred = "search_graph"
     else:
-        semantic_context = _run_tool(
-            "search_context",
-            lambda: search_context(
-                query,
-                n_results=8,
-                max_distance=1.2,
-                max_chunks=4,
-                keyword_first=False,
-            ),
-            tool_calls,
-            latencies_ms,
-        )
-        if semantic_context:
-            contexts.append(semantic_context)
-            trace.append("Semantic retrieval returned supporting passages.")
+        preferred = "search_local"
+    if preferred not in attempted_tools:
+        return {"tool": preferred, "query": query, "reason": "Fallback retrieval action."}
+    if "search_local" not in attempted_tools:
+        return {"tool": "search_local", "query": query, "reason": "Fallback evidence check."}
+    return {"tool": "finish", "query": query, "reason": "No new retrieval tool is available."}
 
-    if _book_requested(query):
-        books_context = _run_tool(
-            "search_context",
-            lambda: search_context(
-                f"books related to {query}",
-                n_results=8,
-                max_distance=1.2,
-                max_chunks=3,
-                source_filter="Books.txt",
-                keyword_first=False,
-            ),
-            tool_calls,
-            latencies_ms,
-        )
-        if books_context:
-            contexts.append(books_context)
-            trace.append("Book retrieval returned Books.txt recommendations.")
 
-    local_context = "\n\n---\n\n".join(contexts)
-    missing_topics = _missing_topics(query, local_context)
-    verification_requested = _verification_requested(query)
-    web_attempted = False
-    web_succeeded = False
-    trace.append(
-        "Agent evaluation: "
-        f"missing topics={missing_topics or 'none'}, "
-        f"verification requested={verification_requested}."
-    )
-
-    if max_steps >= 2 and (verification_requested or not local_context):
-        trace.append("Agent step 2: local evidence is not sufficient for the requested verification; search the web.")
-        web_attempted = True
-        web_context = _run_tool(
-            "search_web_context",
-            lambda: search_web_context(query, max_results=3),
-            tool_calls,
-            latencies_ms,
-        )
-        if web_context:
-            contexts.append(web_context)
-            web_succeeded = True
-            trace.append("Web retrieval returned external verification context.")
-        else:
-            trace.append("Web retrieval returned no usable context.")
-
-    if max_steps >= 3:
-        trace.append("Agent step 3: combine evidence and stop.")
-
-    return {
-        "context": "\n\n---\n\n".join(contexts),
-        "trace": trace,
-        "steps": min(max_steps, 2 + int(web_attempted)),
-        "useful_steps": int(bool(local_context)) + int(web_succeeded) + 1,
-        "tool_calls": tool_calls,
-        "latencies_ms": {
-            **latencies_ms,
-            "retrieval_ms": (time.perf_counter() - retrieval_started_at) * 1000,
-        },
-        "requested_topics": topics,
-        "missing_topics": missing_topics,
+async def _plan_next_action(query, evidence, attempted_tools, trace):
+    state = {
+        "user_query": query,
+        "tools_already_used": attempted_tools,
+        "evidence_sources": sorted(set(source for item in evidence for source in item["sources"])),
+        "evidence_summary": "\n\n".join(item["context"][:1800] for item in evidence),
     }
+    planner_messages = [
+        {"role": "system", "content": (
+            "You are the planning component of a retrieval agent. Choose exactly one next action. "
+            "Use only the listed tools. Do not answer the user. Prefer local evidence first, use graph "
+            "for relationships, books for book recommendations, and web only when explicitly requested "
+            "or when current/external verification is requested. Stop when evidence is sufficient. "
+            "Return JSON only: {\"tool\": \"search_local|search_books|search_graph|search_web|finish\", "
+            "\"query\": \"focused query\", \"reason\": \"short reason\"}."
+        )},
+        {"role": "user", "content": json.dumps(state)},
+    ]
+    try:
+        response = await _client.chat.completions.create(model=_model, messages=planner_messages, temperature=0)
+        action = _parse_json(response.choices[0].message.content)
+    except Exception as exc:
+        trace.append(f"Planner unavailable; using guarded fallback ({type(exc).__name__}).")
+        action = {}
+    if action.get("tool") not in _TOOL_NAMES:
+        action = _fallback_action(query, attempted_tools)
+    action["query"] = str(action.get("query") or query).strip()[:500]
+    action["reason"] = str(action.get("reason") or "Planner-selected retrieval action.").strip()[:300]
+    return action
+
+
+def _execute_tool(action):
+    tool, query = action["tool"], action["query"]
+    if tool == "search_local":
+        return search_context(query, n_results=8, max_distance=1.2, max_chunks=4, keyword_first=True)
+    if tool == "search_books":
+        return search_context(query, n_results=8, max_distance=1.2, max_chunks=4, source_filter="Books.txt", keyword_first=True)
+    if tool == "search_graph":
+        return search_graph_context(query, max_chunks=5)
+    if tool == "search_web":
+        return search_web_context(query, max_results=3)
+    return ""
+
+
+async def run_autonomous_retrieval(query, max_steps=4):
+    """Plan, execute, observe, and stop after bounded retrieval actions."""
+    started_at = time.perf_counter()
+    trace = ["Autonomous agent started: planner is selecting retrieval tools."]
+    evidence, tool_calls, attempted_tools = [], [], []
+    stop_reason = "maximum steps reached"
+
+    for step in range(1, max_steps + 1):
+        action = await _plan_next_action(query, evidence, attempted_tools, trace)
+        tool = action["tool"]
+        trace.append(f"Agent step {step}: planned {tool} ({action['reason']})")
+        if tool == "finish":
+            stop_reason = action["reason"]
+            trace.append("Agent stopped: planner judged the available evidence sufficient.")
+            break
+        if tool in attempted_tools:
+            stop_reason = "duplicate tool prevented"
+            trace.append(f"Agent stopped: {tool} was already attempted.")
+            break
+        attempted_tools.append(tool)
+        tool_started_at = time.perf_counter()
+        try:
+            context = _execute_tool(action)
+            error = None
+        except Exception as exc:
+            context, error = "", f"{type(exc).__name__}: {exc}"
+        duration_ms = (time.perf_counter() - tool_started_at) * 1000
+        sources = _extract_sources(context)
+        call = {"tool": tool, "query": action["query"], "duration_ms": round(duration_ms, 2), "sources": sources, "has_context": bool(context)}
+        if error:
+            call["error"] = error
+            trace.append(f"{tool} failed; the agent will reassess with remaining tools.")
+        elif context:
+            evidence.append({"tool": tool, "context": context, "sources": sources})
+            trace.append(f"{tool} returned evidence from {', '.join(sources) or 'the index'}.")
+        else:
+            trace.append(f"{tool} returned no usable evidence.")
+        tool_calls.append(call)
+
+    if not evidence:
+        stop_reason = "no usable evidence found"
+    trace.append(f"Agent finished after {len(tool_calls)} tool call(s): {stop_reason}.")
+    return {
+        "context": "\n\n---\n\n".join(item["context"] for item in evidence),
+        "trace": trace,
+        "steps": len(tool_calls),
+        "useful_steps": sum(bool(item["context"]) for item in evidence),
+        "tool_calls": tool_calls,
+        "latencies_ms": {"retrieval_ms": round((time.perf_counter() - started_at) * 1000, 2), "tool_ms": round(sum(item["duration_ms"] for item in tool_calls), 2)},
+        "stop_reason": stop_reason,
+        "planner_type": "llm",
+    }
+
+
+async def run_agentic_retrieval(query, max_steps=4):
+    """Compatibility alias for callers using the old function name."""
+    return await run_autonomous_retrieval(query, max_steps=max_steps)
